@@ -1,6 +1,6 @@
 # Nullgram one-click builder
 # Creates a GitHub repo, uploads the Nullgram files, sets your API secrets,
-# starts the macOS build and downloads Fraudgram.ipa to your Desktop.
+# starts the macOS build and downloads Mintgram.ipa to your Desktop.
 
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
@@ -107,19 +107,19 @@ Write-Host "Build started: $url" -ForegroundColor Green
 Start-Process $url
 Write-Host ""
 Write-Host "The first build usually takes 1-3 hours. Keep this window open to auto-download the IPA,"
-Write-Host "or close it and download the 'Fraudgram-11.10' artifact from the link above later."
+Write-Host "or close it and download the 'Mintgram-11.10' artifact from the link above later."
 
 # ---------- 6. Wait + download ----------
 & $gh run watch $runId --repo $repo --interval 60 --exit-status
 if ($LASTEXITCODE -ne 0) { Fail "Build failed. Open $url, copy the red error lines and send them to Claude." }
 
-Step "Downloading Fraudgram.ipa"
+Step "Downloading Mintgram.ipa"
 $dest = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Nullgram'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-& $gh run download $runId --repo $repo --name 'Fraudgram-11.10' --dir $dest
+& $gh run download $runId --repo $repo --name 'Mintgram-11.10' --dir $dest
 if ($LASTEXITCODE -ne 0) { Fail "Download failed. Get it manually from $url" }
 
 Write-Host ""
-Write-Host "Done! Fraudgram.ipa is in $dest" -ForegroundColor Green
+Write-Host "Done! Mintgram.ipa is in $dest" -ForegroundColor Green
 Start-Process $dest
 Read-Host "Press Enter to close"
