@@ -28337,6 +28337,452 @@ za;tCqk%tcvYH1BRr@R!52Aw03zXSLlh9GY@W&%CGrvkm@!T>SMZ{}o18)O@CL`EaR
 ztws|CM1?g`%+%`v|6G~UpjRkKS17-o#E}Hv&b=I$$IajVFKRDOTOb}ar;B+1|99>G
 d4+Vd1^m*TBduSFc0RR91vQkQ)D?b|l_&@oO4S)au
 
+diff --git a/Telegram/Telegram-iOS/Resources/intro/telegram_plane1@2x.png b/Telegram/Telegram-iOS/Resources/intro/telegram_plane1@2x.png
+index 7a5a342bc9ce71c8c9e86846c23560e5cbcc7d16..35cecf9e7efd3cc2201b5cff6d4d47cf14c00d5d 100644
+GIT binary patch
+literal 7528
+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
+
+literal 1248
+zcmcJ>{Xf%r008ihL(`a7SY<1=lxOob550yg@-U``JQNX^hbW=5x-D|*<RM$9wKHmY
+z$aY2^vU!z?Q_OkDvGoe4GRs!C?#Q+}tve6*x<BIHKfNm=DI^3O4F>=q!a{=%0|0mc
+z0Jf1n0Km!Y8yNr~HS%CgFaTiVe|9q%(EtFzQV&z2!4@M+tb-fDKQ!`aN@gCdxV);S
+zL2$3<$%y1PomwRy3%7{@z`!IdC?JNWw=@fz7P%k|<az~R5ZdteTCTP;*Ex%2tl>hF
+za6;e!Zo!tv;c&9)s!genF1FyqTZsups{HY53Eis`%9^c7UZwpE^vCPVxJf6xh310N
+z_VL3+kIqa@;plmJ?C!dQGq~KYNmD6HMC5fOutdbPUepL3Bh04tTSshZhf$<9Jqsfh
+zD@NhC0?Pe>&{>(}sk>4%Cp}c*ztGOV>#3_$_&@E>^wOH`)zuFLU{)s=8Z?P@IK%8W
+z5k))(zkjs5neCne`F5TZW;&3+e83u*$d==ugss=TU3$A5FH2ajdpo85>;e_MeC+oE
+zFN{(fvT`$ijnnhT%?L(keviJok*0SX+ow`Jan)oD`R=TfmU-c2yy=g|Y>Y}gP20}w
+zC2j4UCx+0PePp)z^GX7WTqtQDwstsIe|H6rp(;9ItrVU=L&EH2-b`Tff*2B#>~xtU
+z>vp54tN0b_A^g7mtmBM_ko&@kJY+PNcUjzbC9hKYh7nR`sTtlmFQ|_G^npL*9U`!>
+z_kP6LHe=aH5&o%NOmWz``_46ssSo@iT!`4OdF*v~Wi+FlMENO^Tsink=ZYfC%JY5Z
+zoLAYV+>Ub)&J=GWqTb7Q{VxxwU7x!Btl_J1Xdg#)>{*+>q4JlKLyU;5a8zK0$2Rl&
+z+UZhvQ~1d?RqLSd6pd-N<I-A7j-z7B8?Mz{yE-Gx?EZlF-&n0-b8|^*Nj`Ouw1?&q
+zDn6=knbMkVTHZr!3ZZ@5aS^G@hr}n4nHZ?U?uWuq3q@}ldzB!>Q!}>rV6D>jPuh`u
+zPNgPR9V5DYndKw66E2zw{?gf_Cdh(kS(MGLEhd;5g-Oz)oiZz~Co^C(DY5DdNya~v
+zCmq}1Oj74G)s4TT?-&#0#r9^8ch|lgMAa^AOUm}GOJ8w3z`c(CT>i(}2xif4!0Q<K
+z{n-bC*Pi<G)LV(WB`CVs(+St=9)Zl6jha9gEjkD;Z$CyR%LiF3Mk#D-@Ly_d7xG*&
+z442-%3u?Y+u04;e_CHRF-(>xXJ@xeaQsIg^B_Q6J)<C-IBo7RT!oN#?gxeP%O)*YB
+z73k<oyTL>Xi}#<3KzSEB!N`$nvX!pKY(Y7gjinIB5#rIZ_+2F`IsJ%jlTfQ@>s5sw
+zu^MP;FC2D;a^9y^G*pNDtoV_`B_x$d;z}(LM$nS7^3J}#z3Y`HRBosDmC1C_)vtuI
+z4YWf_jg@$`?BNx{7dPh-i;Y{uw7q?%`%CD$^c+0w!tiPL@j&mA{xeeP2}AnxrYo^k
+z_I?R%c*yu!@&yEaV28ntuZy0SCfAya*h{#1Ch8rTbL+h2qQu2>-3@}E@AR)N8gw0@
+S|FZ@F0AazDppFA6m;VK&bbto{
+
+diff --git a/Telegram/Telegram-iOS/Resources/intro/telegram_sphere@2x.png b/Telegram/Telegram-iOS/Resources/intro/telegram_sphere@2x.png
+index 826d68b263e7fed924f965fec089733cc2d96594..464aaaffae8ac8e9c1b06a4405b16390b303a699 100644
+GIT binary patch
+literal 6341
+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
+URna&G1_lP;y18NPHP?s#2WV_Du>b%7
+
+literal 7872
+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
+Q`p4{w^>l3B7n=P)0ADYrwEzGB
+
 diff --git a/Telegram/Telegram-iOS/WhiteFilledIcon.alticon/WhiteFilledIcon@2x.png b/Telegram/Telegram-iOS/WhiteFilledIcon.alticon/WhiteFilledIcon@2x.png
 index 2e52591bc340a1829f046c727300d601616e6b43..5f0fcb4ea390b1a411a91bb438a3ed079de8a8d3 100644
 GIT binary patch
@@ -29400,10 +29846,10 @@ GBmN)ZSlrM6
 
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..a25d4a48
+index 00000000..a6abca7a
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,819 @@
+@@ -0,0 +1,841 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -29583,12 +30029,14 @@ index 00000000..a25d4a48
 +    let openInfoDisplay: () -> Void
 +    let openGhostMode: () -> Void
 +    let openMessages: () -> Void
++    let openChats: () -> Void
 +
-+    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void) {
++    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void) {
 +        self.openAbout = openAbout
 +        self.openInfoDisplay = openInfoDisplay
 +        self.openGhostMode = openGhostMode
 +        self.openMessages = openMessages
++        self.openChats = openChats
 +    }
 +}
 +
@@ -29604,6 +30052,7 @@ index 00000000..a25d4a48
 +    case infoDisplay(PresentationTheme)
 +    case ghostMode(PresentationTheme)
 +    case messages(PresentationTheme)
++    case chats(PresentationTheme)
 +
 +    var section: ItemListSectionId {
 +        switch self {
@@ -29611,7 +30060,7 @@ index 00000000..a25d4a48
 +            return NullgramSettingsSection.header.rawValue
 +        case .about:
 +            return NullgramSettingsSection.about.rawValue
-+        case .infoDisplay, .ghostMode, .messages:
++        case .infoDisplay, .ghostMode, .messages, .chats:
 +            return NullgramSettingsSection.features.rawValue
 +        }
 +    }
@@ -29628,6 +30077,8 @@ index 00000000..a25d4a48
 +            return 3
 +        case .messages:
 +            return 4
++        case .chats:
++            return 5
 +        }
 +    }
 +
@@ -29663,6 +30114,12 @@ index 00000000..a25d4a48
 +            } else {
 +                return false
 +            }
++        case let .chats(lhsTheme):
++            if case let .chats(rhsTheme) = rhs, lhsTheme === rhsTheme {
++                return true
++            } else {
++                return false
++            }
 +        }
 +    }
 +
@@ -29688,8 +30145,12 @@ index 00000000..a25d4a48
 +                arguments.openGhostMode()
 +            })
 +        case let .messages(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("bubble.left.fill", color: theme.list.itemPrimaryTextColor), title: "Messages", label: "Deleted, edited, sponsored, transparency", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("bubble.left.fill", color: theme.list.itemPrimaryTextColor), title: "Messages", label: "Deleted, edited, sponsored, opacity", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
 +                arguments.openMessages()
++            })
++        case let .chats(theme):
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("text.bubble.fill", color: theme.list.itemPrimaryTextColor), title: "Chats", label: "Spoilers, calls, Return key, voice messages", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++                arguments.openChats()
 +            })
 +        }
 +    }
@@ -29701,7 +30162,8 @@ index 00000000..a25d4a48
 +        .about(presentationData.theme),
 +        .infoDisplay(presentationData.theme),
 +        .ghostMode(presentationData.theme),
-+        .messages(presentationData.theme)
++        .messages(presentationData.theme),
++        .chats(presentationData.theme)
 +    ]
 +}
 +
@@ -29715,11 +30177,21 @@ index 00000000..a25d4a48
 +    }, openGhostMode: {
 +        pushControllerImpl?(nullgramToggleController(context: context, title: "Ghost Mode", header: "PRIVACY", rows: [
 +            ("Don't Send Read Receipts", .ghostNoReadReceipts),
-+            ("Hide Typing Status", .ghostHideTyping),
++            ("Hide Typing", .ghostHideTyping),
++            ("Hide Recording Voice & Video", .ghostHideRecording),
++            ("Hide Sending Files", .ghostHideUploading),
++            ("Don't Reveal Story Views", .ghostHideStoryViews),
 +            ("Stay Offline", .ghostStayOffline)
-+        ], footer: "Read receipts: chats are marked read only on this phone, others keep seeing your messages as unread. Typing: nobody sees \"typing…\", \"recording…\" and similar. Offline: you appear offline even while using the app."))
++        ], footer: "Read receipts: chats are marked read only on this phone, others keep seeing your messages as unread. Typing, recording and sending files: nobody sees those statuses. Story views: you won't appear in story viewer lists. Offline: you appear offline even while using the app."))
 +    }, openMessages: {
 +        pushControllerImpl?(nullgramMessagesController(context: context))
++    }, openChats: {
++        pushControllerImpl?(nullgramToggleController(context: context, title: "Chats", header: "CHATS", rows: [
++            ("Reveal Spoilers", .revealSpoilers),
++            ("Warn Before a Call", .warnBeforeCall),
++            ("Send with the Return Key", .sendWithReturn),
++            ("Don't Play the Next Voice Message", .noVoiceAutoplay)
++        ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Warn Before a Call asks before calling, so you don't call by accident. Return Key sends the message instead of adding a new line. Voice messages stop after one instead of playing the next."))
 +    })
 +
 +    let signal = context.sharedContext.presentationData
@@ -30063,7 +30535,6 @@ index 00000000..a25d4a48
 +// MARK: - Messages (deleted, edited, sponsored, deleted message transparency)
 +
 +private let nullgramDeletedOpacityKey = "nullgram.style.deletedOpacity"
-+private let nullgramOpacityChoices: [Double] = [1.0, 0.8, 0.6, 0.4, 0.2]
 +
 +private func nullgramDeletedOpacity() -> Double {
 +    return UserDefaults.standard.object(forKey: nullgramDeletedOpacityKey) as? Double ?? 1.0
@@ -30083,15 +30554,15 @@ index 00000000..a25d4a48
 +    case historyHeader
 +    case toggle(Int32, String, NullgramFeature, Bool)
 +    case historyFooter
-+    case opacityHeader
-+    case opacity(Int32, Double, Bool)
++    case opacityHeader(Int32)
++    case opacitySlider(Int32)
 +    case opacityFooter
 +
 +    var section: ItemListSectionId {
 +        switch self {
 +        case .historyHeader, .toggle, .historyFooter:
 +            return 0
-+        case .opacityHeader, .opacity, .opacityFooter:
++        case .opacityHeader, .opacitySlider, .opacityFooter:
 +            return 1
 +        }
 +    }
@@ -30106,8 +30577,8 @@ index 00000000..a25d4a48
 +            return 100
 +        case .opacityHeader:
 +            return 200
-+        case let .opacity(index, _, _):
-+            return 201 + index
++        case .opacitySlider:
++            return 201
 +        case .opacityFooter:
 +            return 300
 +        }
@@ -30133,14 +30604,14 @@ index 00000000..a25d4a48
 +            } else {
 +                return false
 +            }
-+        case .opacityHeader:
-+            if case .opacityHeader = rhs {
++        case let .opacityHeader(value):
++            if case .opacityHeader(value) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .opacity(index, value, checked):
-+            if case let .opacity(rhsIndex, rhsValue, rhsChecked) = rhs, index == rhsIndex, value == rhsValue, checked == rhsChecked {
++        case let .opacitySlider(value):
++            if case .opacitySlider(value) = rhs {
 +                return true
 +            } else {
 +                return false
@@ -30169,15 +30640,14 @@ index 00000000..a25d4a48
 +            })
 +        case .historyFooter:
 +            return ItemListTextItem(presentationData: presentationData, text: .plain("Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see earlier versions. Works for messages received while Mintgram is installed."), sectionId: self.section)
-+        case .opacityHeader:
-+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "DELETED MESSAGE TRANSPARENCY", sectionId: self.section)
-+        case let .opacity(_, value, checked):
-+            let title = value >= 0.999 ? "100% (not transparent)" : "\(Int((value * 100.0).rounded()))%"
-+            return ItemListCheckboxItem(presentationData: presentationData, title: title, style: .left, checked: checked, zeroSeparatorInsets: false, sectionId: self.section, action: {
-+                arguments.setOpacity(value)
++        case let .opacityHeader(value):
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "DELETED MESSAGE OPACITY: \(value)%", sectionId: self.section)
++        case let .opacitySlider(value):
++            return ThemeSettingsBrightnessItem(theme: presentationData.theme, value: value, sectionId: self.section, updated: { updatedValue in
++                arguments.setOpacity(Double(max(10, min(100, updatedValue))) / 100.0)
 +            })
 +        case .opacityFooter:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("How visible deleted messages are. Lower values make them fade into the background."), sectionId: self.section)
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Slide to set how visible deleted messages are, from 10% (barely visible) to 100% (normal)."), sectionId: self.section)
 +        }
 +    }
 +}
@@ -30210,11 +30680,9 @@ index 00000000..a25d4a48
 +            entries.append(.toggle(Int32(index), row.0, row.1, row.1.isEnabled))
 +        }
 +        entries.append(.historyFooter)
-+        entries.append(.opacityHeader)
-+        let current = nullgramDeletedOpacity()
-+        for (index, value) in nullgramOpacityChoices.enumerated() {
-+            entries.append(.opacity(Int32(index), value, abs(current - value) < 0.01))
-+        }
++        let currentPercent = Int32((nullgramDeletedOpacity() * 100.0).rounded())
++        entries.append(.opacityHeader(currentPercent))
++        entries.append(.opacitySlider(currentPercent))
 +        entries.append(.opacityFooter)
 +        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Messages"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
@@ -30225,10 +30693,10 @@ index 00000000..a25d4a48
 +}
 diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
 new file mode 100644
-index 00000000..3d2c283a
+index 00000000..7727a48d
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,169 @@
 +import Foundation
 +import Postbox
 +
@@ -30237,13 +30705,22 @@ index 00000000..3d2c283a
 +    case ghostNoReadReceipts = "nullgram.ghost.noReadReceipts"
 +    case ghostHideTyping = "nullgram.ghost.hideTyping"
 +    case ghostStayOffline = "nullgram.ghost.stayOffline"
++    case ghostHideRecording = "nullgram.ghost.hideRecording"
++    case ghostHideUploading = "nullgram.ghost.hideUploading"
++    case ghostHideStoryViews = "nullgram.ghost.hideStoryViews"
++    case revealSpoilers = "nullgram.revealSpoilers"
++    case warnBeforeCall = "nullgram.warnBeforeCall"
++    case sendWithReturn = "nullgram.sendWithReturn"
++    case noVoiceAutoplay = "nullgram.noVoiceAutoplay"
 +    case hideSponsoredMessages = "nullgram.hideSponsoredMessages"
 +    case keepDeletedMessages = "nullgram.keepDeletedMessages"
 +    case keepEditHistory = "nullgram.keepEditHistory"
 +
 +    public var defaultValue: Bool {
 +        switch self {
-+        case .ghostNoReadReceipts, .ghostHideTyping, .ghostStayOffline:
++        case .ghostNoReadReceipts, .ghostHideTyping, .ghostStayOffline, .ghostHideRecording, .ghostHideUploading, .ghostHideStoryViews:
++            return false
++        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay:
 +            return false
 +        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory:
 +            return true
@@ -30473,20 +30950,50 @@ index 8c8a4fa3..0bd1e6b6 100644
              self.onlineTimer?.invalidate()
              self.onlineTimer = nil
 diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
-index c2fa13e3..8382dfe5 100644
+index c2fa13e3..cab0b347 100644
 --- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
 +++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
-@@ -142,6 +142,10 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
+@@ -142,6 +142,25 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
  }
  
  private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
-+    // Nullgram ghost mode: don't send "typing…", "recording…" and similar statuses
-+    if NullgramFeature.ghostHideTyping.isEnabled {
-+        return .complete()
++    // Nullgram ghost mode: don't send "typing…", "recording…" or "sending file…" statuses
++    if let activity = activity {
++        switch activity {
++        case .typingText, .choosingSticker, .playingGame, .interactingWithEmoji, .seeingEmojiInteraction:
++            if NullgramFeature.ghostHideTyping.isEnabled {
++                return .complete()
++            }
++        case .recordingVoice, .recordingInstantVideo:
++            if NullgramFeature.ghostHideRecording.isEnabled {
++                return .complete()
++            }
++        case .uploadingFile, .uploadingPhoto, .uploadingVideo, .uploadingInstantVideo:
++            if NullgramFeature.ghostHideUploading.isEnabled {
++                return .complete()
++            }
++        case .speakingInGroupCall:
++            break
++        }
 +    }
      return postbox.transaction { transaction -> Signal<Void, NoError> in
          if let peer = transaction.getPeer(peerId) {
              if peerId == accountPeerId {
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+index bebd6915..6533727f 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+@@ -119,6 +119,10 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
+ }
+ 
+ private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: SynchronizeViewStoriesOperation) -> Signal<Void, NoError> {
++    // Nullgram ghost mode: don't tell the server which stories were seen
++    if NullgramFeature.ghostHideStoryViews.isEnabled {
++        return .complete()
++    }
+     guard let inputPeer = apiInputPeer(peer) else {
+         return .complete()
+     }
 diff --git a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
 index bed07066..406d91cf 100644
 --- a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
@@ -30531,6 +31038,21 @@ index 7c2f4db1..8e2dff73 100644
          self.state.set(CachedState.getCached(postbox: account.postbox, peerId: peerId)
          |> mapToSignal { cachedState -> Signal<State, NoError> in
              if let cachedState = cachedState, cachedState.timestamp >= Int32(Date().timeIntervalSince1970) - 5 * 60 {
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+index cfaf228f..56f372eb 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+@@ -1806,6 +1806,10 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
+             }
+             #endif
+             
++            // Nullgram ghost mode: don't count as a story view
++            if NullgramFeature.ghostHideStoryViews.isEnabled {
++                return .complete()
++            }
+             return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
+             |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                 return .single(.boolFalse)
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 index 5e9f63f0..f990a091 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
@@ -30598,6 +31120,23 @@ index 346ac782..3ef05cef 100644
      open func updateAccessibilityData(_ accessibilityData: ChatMessageAccessibilityData) {
          self.accessibilityData = accessibilityData
      }
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
+index 1e0dd952..8d9af502 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
+@@ -205,7 +205,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
+         
+         let currentCachedChatMessageText = self.cachedChatMessageText
+         let expandedBlockIds = self.expandedBlockIds
+-        let displayContentsUnderSpoilers = self.displayContentsUnderSpoilers
++        var displayContentsUnderSpoilers = self.displayContentsUnderSpoilers
++        // Nullgram: show spoiler text right away
++        if NullgramFeature.revealSpoilers.isEnabled {
++            displayContentsUnderSpoilers.value = true
++        }
+         
+         return { item, layoutConstants, _, _, _, _ in
+             let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: false, headerSpacing: 0.0, hidesBackground: .never, forceFullCorners: false, forceAlignment: .none)
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
 new file mode 100644
 index 00000000..87e7ee22
@@ -31071,6 +31610,29 @@ z0@>fgUegz7gV|Rf{UmCbd|0DFbM%stv&OA_sh}@(R{!U>w^N@BH=Bb^V^_4C{r1jX
 zyQb5Ul*A(9O!+ZywRw-`LjWcqb577ujHevB-BU%YOX<?lz~o$>@?|^GF6|AWO1E3l
 U*#%4TTmR!MOs!2yjJ)Fh4ZZ~Jj{pDw
 
+diff --git a/submodules/TelegramUI/Sources/AccountContext.swift b/submodules/TelegramUI/Sources/AccountContext.swift
+index f0e93796..f472c40d 100644
+--- a/submodules/TelegramUI/Sources/AccountContext.swift
++++ b/submodules/TelegramUI/Sources/AccountContext.swift
+@@ -685,6 +685,18 @@ public final class AccountContextImpl: AccountContext {
+     }
+     
+     public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
++        // Nullgram: ask before placing a call
++        if NullgramFeature.warnBeforeCall.isEnabled {
++            let presentationData = self.sharedContext.currentPresentationData.with { $0 }
++            self.sharedContext.mainWindow?.present(textAlertController(context: self, title: isVideo ? "Start Video Call?" : "Start Call?", text: "Are you sure you want to call?", actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: "Call", action: { [weak self] in
++                self?.nullgramPerformRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
++            })]), on: .root)
++            return
++        }
++        self.nullgramPerformRequestCall(peerId: peerId, isVideo: isVideo, completion: completion)
++    }
++    
++    private func nullgramPerformRequestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
+         guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
+             return
+         }
 diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
 index 6aa23853..60d15a1b 100644
 --- a/submodules/TelegramUI/Sources/AppDelegate.swift
@@ -31152,6 +31714,41 @@ index 197e0e91..0318253d 100644
          let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
          if !messageText.isEmpty || (resourceAvailable && isImage) || diceEmoji != nil {
              if !isExpired {
+diff --git a/submodules/TelegramUI/Sources/ChatTextInputPanelNode.swift b/submodules/TelegramUI/Sources/ChatTextInputPanelNode.swift
+index f6b6715f..eb8e2a13 100644
+--- a/submodules/TelegramUI/Sources/ChatTextInputPanelNode.swift
++++ b/submodules/TelegramUI/Sources/ChatTextInputPanelNode.swift
+@@ -4381,6 +4381,14 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
+             return false
+         }
+         
++        // Nullgram: the Return key sends the message instead of adding a new line
++        if text == "\n" && NullgramFeature.sendWithReturn.isEnabled {
++            if !editableTextNode.textView.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
++                self.sendButtonPressed()
++            }
++            return false
++        }
++        
+         self.updateActivity()
+         var cleanText = text
+         let removeSequences: [String] = ["\u{202d}", "\u{202c}"]
+diff --git a/submodules/TelegramUI/Sources/SharedMediaPlayer.swift b/submodules/TelegramUI/Sources/SharedMediaPlayer.swift
+index 709dfaea..564aeee6 100644
+--- a/submodules/TelegramUI/Sources/SharedMediaPlayer.swift
++++ b/submodules/TelegramUI/Sources/SharedMediaPlayer.swift
+@@ -258,6 +258,11 @@ final class SharedMediaPlayer {
+                                             strongSelf.playbackItem?.seek(0.0)
+                                             strongSelf.playbackItem?.play()
+                                         default:
++                                            // Nullgram: stop after one voice message instead of playing the next
++                                            if strongSelf.type == .voice && NullgramFeature.noVoiceAutoplay.isEnabled {
++                                                strongSelf.stop()
++                                                return
++                                            }
+                                             strongSelf.scheduledPlaybackAction = .play
+                                             strongSelf.control(.next)
+                                     }
 diff --git a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift b/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
 index e62f227e..bcbf997e 100644
 --- a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift

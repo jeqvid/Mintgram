@@ -20,6 +20,8 @@ A Telegram client for iPhone, based on the official **Telegram for iOS 11.10** s
 - Black and white theme by default (night theme, white accent)
 - Own app ID: com.mintgram.app
 - Ghost mode (from Ghostgram's idea): don't send read receipts, hide typing, stay offline
+- Chats: reveal spoilers, warn before a call, send with Return, no voice autoplay
+- Ghost mode also hides recording / sending files statuses and story views
 - Messages: keep messages others delete (labelled "deleted"), keep edit history (long-press → Edit History), hide sponsored messages
 
 Everything else is stock Telegram 11.10. All changes are in `nullgram.patch`.
