@@ -267,3 +267,19 @@ index d4554dfe..4daf7c90 100644
          if !settings.proxySettings.servers.isEmpty {
              let proxyType: String
              if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index 37461587..0d42c569 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -909,6 +909,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+                 }
+             })
+         }, requestSiriAuthorization: { completion in
++            // Nullgram: sideloaded builds have no Siri entitlement; calling INPreferences would crash
++            if !buildConfig.isSiriEnabled {
++                completion(false)
++                return
++            }
+             if #available(iOS 10, *) {
+                 INPreferences.requestSiriAuthorization { status in
+                     if case .authorized = status {

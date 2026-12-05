@@ -94,6 +94,10 @@ jobs:
           c = json.load(open(p))
           c["api_id"] = os.environ["API_ID"].strip()
           c["api_hash"] = os.environ["API_HASH"].strip()
+          # Sideloaded apps (Sideloadly/AltStore/LiveContainer) don't get Siri/iCloud entitlements;
+          # leaving these on makes the app crash on launch.
+          c["enable_siri"] = False
+          c["enable_icloud"] = False
           json.dump(c, open("build-system/nullgram-configuration.json", "w"), indent=2)
           EOF
 
