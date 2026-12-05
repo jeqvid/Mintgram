@@ -27078,10 +27078,10 @@ GBmN)ZSlrM6
 
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..2da8b5b2
+index 00000000..f31605ff
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,520 @@
+@@ -0,0 +1,662 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -27262,10 +27262,14 @@ index 00000000..2da8b5b2
 +private final class NullgramSettingsArguments {
 +    let openAbout: () -> Void
 +    let openInfoDisplay: () -> Void
++    let openGhostMode: () -> Void
++    let openMessages: () -> Void
 +
-+    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void) {
++    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void) {
 +        self.openAbout = openAbout
 +        self.openInfoDisplay = openInfoDisplay
++        self.openGhostMode = openGhostMode
++        self.openMessages = openMessages
 +    }
 +}
 +
@@ -27279,6 +27283,8 @@ index 00000000..2da8b5b2
 +    case header(PresentationTheme, String)
 +    case about(PresentationTheme)
 +    case infoDisplay(PresentationTheme)
++    case ghostMode(PresentationTheme)
++    case messages(PresentationTheme)
 +
 +    var section: ItemListSectionId {
 +        switch self {
@@ -27286,7 +27292,7 @@ index 00000000..2da8b5b2
 +            return NullgramSettingsSection.header.rawValue
 +        case .about:
 +            return NullgramSettingsSection.about.rawValue
-+        case .infoDisplay:
++        case .infoDisplay, .ghostMode, .messages:
 +            return NullgramSettingsSection.features.rawValue
 +        }
 +    }
@@ -27299,6 +27305,10 @@ index 00000000..2da8b5b2
 +            return 1
 +        case .infoDisplay:
 +            return 2
++        case .ghostMode:
++            return 3
++        case .messages:
++            return 4
 +        }
 +    }
 +
@@ -27318,6 +27328,18 @@ index 00000000..2da8b5b2
 +            }
 +        case let .infoDisplay(lhsTheme):
 +            if case let .infoDisplay(rhsTheme) = rhs, lhsTheme === rhsTheme {
++                return true
++            } else {
++                return false
++            }
++        case let .ghostMode(lhsTheme):
++            if case let .ghostMode(rhsTheme) = rhs, lhsTheme === rhsTheme {
++                return true
++            } else {
++                return false
++            }
++        case let .messages(lhsTheme):
++            if case let .messages(rhsTheme) = rhs, lhsTheme === rhsTheme {
 +                return true
 +            } else {
 +                return false
@@ -27342,6 +27364,14 @@ index 00000000..2da8b5b2
 +            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("info.circle.fill", color: theme.list.itemPrimaryTextColor), title: "Info Display", label: "User ID, account creation date", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
 +                arguments.openInfoDisplay()
 +            })
++        case let .ghostMode(theme):
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("eye.slash.fill", color: theme.list.itemPrimaryTextColor), title: "Ghost Mode", label: "Read receipts, typing, online status", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++                arguments.openGhostMode()
++            })
++        case let .messages(theme):
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("bubble.left.fill", color: theme.list.itemPrimaryTextColor), title: "Messages", label: "Deleted, edited, sponsored", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++                arguments.openMessages()
++            })
 +        }
 +    }
 +}
@@ -27350,7 +27380,9 @@ index 00000000..2da8b5b2
 +    return [
 +        .header(presentationData.theme, nullgramVersionString()),
 +        .about(presentationData.theme),
-+        .infoDisplay(presentationData.theme)
++        .infoDisplay(presentationData.theme),
++        .ghostMode(presentationData.theme),
++        .messages(presentationData.theme)
 +    ]
 +}
 +
@@ -27361,6 +27393,18 @@ index 00000000..2da8b5b2
 +        pushControllerImpl?(nullgramAboutController(context: context))
 +    }, openInfoDisplay: {
 +        pushControllerImpl?(nullgramInfoDisplayController(context: context))
++    }, openGhostMode: {
++        pushControllerImpl?(nullgramToggleController(context: context, title: "Ghost Mode", header: "PRIVACY", rows: [
++            ("Don't Send Read Receipts", .ghostNoReadReceipts),
++            ("Hide Typing Status", .ghostHideTyping),
++            ("Stay Offline", .ghostStayOffline)
++        ], footer: "Read receipts: chats are marked read only on this phone, others keep seeing your messages as unread. Typing: nobody sees \"typing…\", \"recording…\" and similar. Offline: you appear offline even while using the app."))
++    }, openMessages: {
++        pushControllerImpl?(nullgramToggleController(context: context, title: "Messages", header: "HISTORY", rows: [
++            ("Keep Deleted Messages", .keepDeletedMessages),
++            ("Keep Edit History", .keepEditHistory),
++            ("Hide Sponsored Messages", .hideSponsoredMessages)
++        ], footer: "Messages other people delete stay in the chat with a \"deleted\" label. For edited messages, long-press the message and tap Edit History to see earlier versions. Works for messages received while Nullgram is installed."))
 +    })
 +
 +    let signal = context.sharedContext.presentationData
@@ -27602,6 +27646,412 @@ index 00000000..2da8b5b2
 +
 +    return ItemListController(context: context, state: signal)
 +}
++
++// MARK: - Generic switch screen (Ghost Mode, Messages)
++
++private final class NullgramToggleArguments {
++    let toggle: (NullgramFeature, Bool) -> Void
++
++    init(toggle: @escaping (NullgramFeature, Bool) -> Void) {
++        self.toggle = toggle
++    }
++}
++
++private enum NullgramToggleEntry: ItemListNodeEntry {
++    case header(String)
++    case toggle(Int32, String, NullgramFeature, Bool)
++    case footer(String)
++
++    var section: ItemListSectionId {
++        return 0
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .header:
++            return 0
++        case let .toggle(index, _, _, _):
++            return 1 + index
++        case .footer:
++            return 1000
++        }
++    }
++
++    static func ==(lhs: NullgramToggleEntry, rhs: NullgramToggleEntry) -> Bool {
++        switch lhs {
++        case let .header(text):
++            if case .header(text) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .toggle(index, title, feature, value):
++            if case let .toggle(rhsIndex, rhsTitle, rhsFeature, rhsValue) = rhs, index == rhsIndex, title == rhsTitle, feature == rhsFeature, value == rhsValue {
++                return true
++            } else {
++                return false
++            }
++        case let .footer(text):
++            if case .footer(text) = rhs {
++                return true
++            } else {
++                return false
++            }
++        }
++    }
++
++    static func <(lhs: NullgramToggleEntry, rhs: NullgramToggleEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramToggleArguments
++        switch self {
++        case let .header(text):
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
++        case let .toggle(_, title, feature, value):
++            return ItemListSwitchItem(presentationData: presentationData, title: title, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(feature, updatedValue)
++            })
++        case let .footer(text):
++            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
++        }
++    }
++}
++
++private func nullgramToggleController(context: AccountContext, title: String, header: String, rows: [(String, NullgramFeature)], footer: String) -> ViewController {
++    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
++    var counter = 0
++
++    let arguments = NullgramToggleArguments(toggle: { feature, value in
++        feature.setEnabled(value)
++        counter += 1
++        updated.set(counter)
++    })
++
++    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
++    |> deliverOnMainQueue
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        var entries: [NullgramToggleEntry] = [.header(header)]
++        for (index, row) in rows.enumerated() {
++            entries.append(.toggle(Int32(index), row.0, row.1, row.1.isEnabled))
++        }
++        entries.append(.footer(footer))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
++}
+diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
+new file mode 100644
+index 00000000..3d2c283a
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
+@@ -0,0 +1,160 @@
++import Foundation
++import Postbox
++
++/// Nullgram feature switches, stored in UserDefaults and toggled in Settings > Nullgram.
++public enum NullgramFeature: String, CaseIterable {
++    case ghostNoReadReceipts = "nullgram.ghost.noReadReceipts"
++    case ghostHideTyping = "nullgram.ghost.hideTyping"
++    case ghostStayOffline = "nullgram.ghost.stayOffline"
++    case hideSponsoredMessages = "nullgram.hideSponsoredMessages"
++    case keepDeletedMessages = "nullgram.keepDeletedMessages"
++    case keepEditHistory = "nullgram.keepEditHistory"
++
++    public var defaultValue: Bool {
++        switch self {
++        case .ghostNoReadReceipts, .ghostHideTyping, .ghostStayOffline:
++            return false
++        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory:
++            return true
++        }
++    }
++
++    public var isEnabled: Bool {
++        let defaults = UserDefaults.standard
++        if defaults.object(forKey: self.rawValue) == nil {
++            return self.defaultValue
++        }
++        return defaults.bool(forKey: self.rawValue)
++    }
++
++    public func setEnabled(_ value: Bool) {
++        UserDefaults.standard.set(value, forKey: self.rawValue)
++    }
++}
++
++/// One earlier version of an edited message.
++public struct NullgramEditVersion: Codable, Equatable {
++    public let text: String
++    public let timestamp: Int32
++
++    public init(text: String, timestamp: Int32) {
++        self.text = text
++        self.timestamp = timestamp
++    }
++}
++
++/// Remembers messages that other people deleted (so they can be shown as "deleted")
++/// and earlier versions of edited messages. Saved to a file in Application Support.
++public final class NullgramMessageStore {
++    public static let shared = NullgramMessageStore()
++
++    private struct StoredData: Codable {
++        var deleted: [String: Int32] = [:]
++        var edits: [String: [NullgramEditVersion]] = [:]
++    }
++
++    private let lock = NSLock()
++    private var data = StoredData()
++    private let saveQueue = DispatchQueue(label: "nullgram.messagestore")
++    private var savePending = false
++
++    private static let maxDeleted = 20000
++    private static let maxEditedMessages = 5000
++    private static let maxVersionsPerMessage = 20
++
++    private let fileURL: URL?
++
++    private init() {
++        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
++        if let directory = directory {
++            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
++            self.fileURL = directory.appendingPathComponent("nullgram-messages.json")
++        } else {
++            self.fileURL = nil
++        }
++        if let fileURL = self.fileURL, let contents = try? Data(contentsOf: fileURL), let decoded = try? JSONDecoder().decode(StoredData.self, from: contents) {
++            self.data = decoded
++        }
++    }
++
++    private static func key(_ id: MessageId) -> String {
++        return "\(id.peerId.toInt64()):\(id.namespace):\(id.id)"
++    }
++
++    public func isDeleted(_ id: MessageId) -> Bool {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        return self.data.deleted[NullgramMessageStore.key(id)] != nil
++    }
++
++    public func markDeleted(_ ids: [MessageId]) {
++        if ids.isEmpty {
++            return
++        }
++        let timestamp = Int32(Date().timeIntervalSince1970)
++        self.lock.lock()
++        for id in ids {
++            self.data.deleted[NullgramMessageStore.key(id)] = timestamp
++        }
++        if self.data.deleted.count > NullgramMessageStore.maxDeleted {
++            let sorted = self.data.deleted.sorted(by: { $0.value < $1.value })
++            for (key, _) in sorted.prefix(self.data.deleted.count - NullgramMessageStore.maxDeleted) {
++                self.data.deleted.removeValue(forKey: key)
++            }
++        }
++        self.lock.unlock()
++        self.scheduleSave()
++    }
++
++    public func editVersions(_ id: MessageId) -> [NullgramEditVersion] {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        return self.data.edits[NullgramMessageStore.key(id)] ?? []
++    }
++
++    public func addEditVersion(_ id: MessageId, text: String, timestamp: Int32) {
++        self.lock.lock()
++        let key = NullgramMessageStore.key(id)
++        var versions = self.data.edits[key] ?? []
++        if versions.last?.text != text {
++            versions.append(NullgramEditVersion(text: text, timestamp: timestamp))
++            if versions.count > NullgramMessageStore.maxVersionsPerMessage {
++                versions.removeFirst(versions.count - NullgramMessageStore.maxVersionsPerMessage)
++            }
++            self.data.edits[key] = versions
++        }
++        if self.data.edits.count > NullgramMessageStore.maxEditedMessages {
++            let sorted = self.data.edits.sorted(by: { ($0.value.last?.timestamp ?? 0) < ($1.value.last?.timestamp ?? 0) })
++            for (key, _) in sorted.prefix(self.data.edits.count - NullgramMessageStore.maxEditedMessages) {
++                self.data.edits.removeValue(forKey: key)
++            }
++        }
++        self.lock.unlock()
++        self.scheduleSave()
++    }
++
++    public func clearAll() {
++        self.lock.lock()
++        self.data = StoredData()
++        self.lock.unlock()
++        self.scheduleSave()
++    }
++
++    private func scheduleSave() {
++        self.saveQueue.async {
++            if self.savePending {
++                return
++            }
++            self.savePending = true
++            self.saveQueue.asyncAfter(deadline: .now() + 1.0) {
++                self.savePending = false
++                self.lock.lock()
++                let snapshot = self.data
++                self.lock.unlock()
++                if let fileURL = self.fileURL, let encoded = try? JSONEncoder().encode(snapshot) {
++                    try? encoded.write(to: fileURL, options: .atomic)
++                }
++            }
++        }
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
+index 126edbe4..7f2d39fc 100644
+--- a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
++++ b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
+@@ -3868,6 +3868,14 @@ func replayFinalState(
+                     }
+                 }
+             case let .DeleteMessagesWithGlobalIds(ids):
++                // Nullgram: keep messages that were deleted on the server, mark them as deleted
++                if NullgramFeature.keepDeletedMessages.isEnabled {
++                    let keptIds = transaction.messageIdsForGlobalIds(ids).filter { $0.namespace == Namespaces.Message.Cloud }
++                    if !keptIds.isEmpty {
++                        nullgramMarkMessagesDeleted(transaction: transaction, ids: keptIds)
++                        continue
++                    }
++                }
+                 var resourceIds: [MediaResourceId] = []
+                 transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
+                     addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+@@ -3877,6 +3885,22 @@ func replayFinalState(
+                 }
+                 deletedMessageIds.append(contentsOf: ids.map { .global($0) })
+             case let .DeleteMessages(ids):
++                // Nullgram: keep channel/supergroup messages that were deleted on the server, mark them as deleted
++                if NullgramFeature.keepDeletedMessages.isEnabled {
++                    let keptIds = ids.filter { $0.namespace == Namespaces.Message.Cloud && transaction.getMessage($0) != nil }
++                    if !keptIds.isEmpty {
++                        nullgramMarkMessagesDeleted(transaction: transaction, ids: keptIds)
++                        let remainingIds = ids.filter { !keptIds.contains($0) }
++                        if remainingIds.isEmpty {
++                            continue
++                        }
++                        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: remainingIds, manualAddMessageThreadStatsDifference: { id, add, remove in
++                            addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
++                        })
++                        deletedMessageIds.append(contentsOf: remainingIds.map { .messageId($0) })
++                        continue
++                    }
++                }
+                 _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+                     addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+                 })
+@@ -3911,6 +3935,10 @@ func replayFinalState(
+                 }
+             case let .EditMessage(id, message):
+                 var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
++                // Nullgram: remember the text before the edit
++                if NullgramFeature.keepEditHistory.isEnabled, let previousMessage = transaction.getMessage(id), previousMessage.text != message.text, !previousMessage.text.isEmpty {
++                    NullgramMessageStore.shared.addEditVersion(id, text: previousMessage.text, timestamp: previousMessage.timestamp)
++                }
+                 transaction.updateMessage(id, update: { previousMessage in
+                     var updatedFlags = message.flags
+                     var updatedLocalTags = message.localTags
+@@ -5441,3 +5469,15 @@ func replayFinalState(
+         addedConferenceInvitationMessagesIds: addedConferenceInvitationMessagesIds
+     )
+ }
++
++
++// Nullgram: remember deleted messages and touch them so open chats redraw with the "deleted" label
++private func nullgramMarkMessagesDeleted(transaction: Transaction, ids: [MessageId]) {
++    NullgramMessageStore.shared.markDeleted(ids)
++    for id in ids {
++        transaction.updateMessage(id, update: { currentMessage in
++            let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
++            return .update(StoreMessage(id: currentMessage.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: currentMessage.attributes, media: currentMessage.media))
++        })
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift b/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
+index 8c8a4fa3..0bd1e6b6 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
+@@ -53,7 +53,8 @@ private final class AccountPresenceManagerImpl {
+             }, queue: self.queue)
+             self.onlineTimer = timer
+             timer.start()
+-            request = self.network.request(Api.functions.account.updateStatus(offline: .boolFalse))
++            // Nullgram ghost mode: always report offline
++            request = self.network.request(Api.functions.account.updateStatus(offline: NullgramFeature.ghostStayOffline.isEnabled ? .boolTrue : .boolFalse))
+         } else {
+             self.onlineTimer?.invalidate()
+             self.onlineTimer = nil
+diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+index c2fa13e3..8382dfe5 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+@@ -142,6 +142,10 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
+ }
+ 
+ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
++    // Nullgram ghost mode: don't send "typing…", "recording…" and similar statuses
++    if NullgramFeature.ghostHideTyping.isEnabled {
++        return .complete()
++    }
+     return postbox.transaction { transaction -> Signal<Void, NoError> in
+         if let peer = transaction.getPeer(peerId) {
+             if peerId == accountPeerId {
+diff --git a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+index bed07066..406d91cf 100644
+--- a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
++++ b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+@@ -178,6 +178,11 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
+                             if case let .idBased(updatedMaxIncomingReadId, _, _, updatedCount, updatedMarkedUnread) = readState {
+                                 if updatedCount != 0 || updatedMarkedUnread {
+                                     if localMaxIncomingReadId > updatedMaxIncomingReadId {
++                                        // Nullgram ghost mode: keep the local read state instead of retrying forever
++                                        if NullgramFeature.ghostNoReadReceipts.isEnabled {
++                                            transaction.confirmSynchronizedIncomingReadState(peerId)
++                                            return nil
++                                        }
+                                         return .retry
+                                     }
+                                 }
+@@ -219,6 +224,10 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
+ }
+ 
+ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState) -> Signal<PeerReadState, PeerReadStateValidationError> {
++    // Nullgram ghost mode: mark as read only on this device, don't tell the server
++    if NullgramFeature.ghostNoReadReceipts.isEnabled {
++        return .single(readState)
++    }
+     if peerId.namespace == Namespaces.Peer.SecretChat {
+         return inputSecretChat(postbox: postbox, peerId: peerId)
+         |> mapToSignal { inputPeer -> Signal<PeerReadState, PeerReadStateValidationError> in
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift
+index 7c2f4db1..8e2dff73 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift
+@@ -409,6 +409,12 @@ private class AdMessagesHistoryContextImpl {
+ 
+         self.stateValue = State(interPostInterval: nil, messages: [])
+ 
++        // Nullgram: hide sponsored messages
++        if NullgramFeature.hideSponsoredMessages.isEnabled {
++            self.state.set(.single(State(interPostInterval: nil, messages: [])))
++            return
++        }
++
+         self.state.set(CachedState.getCached(postbox: account.postbox, peerId: peerId)
+         |> mapToSignal { cachedState -> Signal<State, NoError> in
+             if let cachedState = cachedState, cachedState.timestamp >= Int32(Date().timeIntervalSince1970) - 5 * 60 {
 diff --git a/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift b/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift
 index aa4b9516..a9fbb45d 100644
 --- a/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift
@@ -27629,6 +28079,26 @@ index aa4b9516..a9fbb45d 100644
      public static let reactions = renderIcon(name: "Settings/Menu/Reactions")
      public static let balance = renderIcon(name: "Settings/Menu/Balance", scaleFactor: 0.97, backgroundColors: [UIColor(rgb: 0x34c759)])
      public static let affiliateProgram = renderIcon(name: "Settings/Menu/AffiliateProgram")
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
+index a7518063..0b7692ef 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
+@@ -62,6 +62,15 @@ private func monthAtIndex(_ index: Int, strings: PresentationStrings) -> String
+ }
+ 
+ public func stringForMessageTimestampStatus(accountPeerId: PeerId, message: Message, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, strings: PresentationStrings, format: MessageTimestampStatusFormat = .regular, associatedData: ChatMessageItemAssociatedData, ignoreAuthor: Bool = false) -> String {
++    let result = nullgramOriginalStringForMessageTimestampStatus(accountPeerId: accountPeerId, message: message, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameDisplayOrder, strings: strings, format: format, associatedData: associatedData, ignoreAuthor: ignoreAuthor)
++    // Nullgram: label messages that were deleted by someone else
++    if NullgramMessageStore.shared.isDeleted(message.id) {
++        return "deleted " + result
++    }
++    return result
++}
++
++private func nullgramOriginalStringForMessageTimestampStatus(accountPeerId: PeerId, message: Message, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, strings: PresentationStrings, format: MessageTimestampStatusFormat, associatedData: ChatMessageItemAssociatedData, ignoreAuthor: Bool) -> String {
+     if let adAttribute = message.adAttribute {
+         switch adAttribute.messageType {
+         case .sponsored:
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
 new file mode 100644
 index 00000000..87e7ee22
@@ -28105,6 +28575,45 @@ index 6aa23853..60d15a1b 100644
          |> map { initialPresentationDataAndSettings -> (AccountManager, InitialPresentationDataAndSettings) in
              return (accountManager, initialPresentationDataAndSettings)
          }
+diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+index 197e0e91..0318253d 100644
+--- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
++++ b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
+@@ -1249,6 +1249,34 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
+             }
+         }
+         
++        // Nullgram: earlier versions of an edited message
++        let nullgramEditVersions = NullgramMessageStore.shared.editVersions(message.id)
++        if !nullgramEditVersions.isEmpty {
++            actions.append(.action(ContextMenuActionItem(text: "Edit History", icon: { theme in
++                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
++            }, action: { c, _ in
++                c?.dismiss(completion: {
++                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++                    let formatter = DateFormatter()
++                    formatter.dateStyle = .short
++                    formatter.timeStyle = .short
++                    var lines: [String] = []
++                    for (index, version) in nullgramEditVersions.enumerated() {
++                        lines.append("\(index + 1). \(formatter.string(from: Date(timeIntervalSince1970: Double(version.timestamp))))\n\(version.text)")
++                    }
++                    lines.append("Now:\n\(message.text)")
++                    controllerInteraction.presentController(standardTextAlertController(
++                        theme: AlertControllerTheme(presentationData: presentationData),
++                        title: "Edit History",
++                        text: lines.joined(separator: "\n\n"),
++                        actions: [
++                            TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
++                        ]
++                    ), nil)
++                })
++            })))
++        }
++        
+         let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
+         if !messageText.isEmpty || (resourceAvailable && isImage) || diceEmoji != nil {
+             if !isExpired {
 diff --git a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift b/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
 index e62f227e..bcbf997e 100644
 --- a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift

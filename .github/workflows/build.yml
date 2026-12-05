@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: nullgram-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   TELEGRAM_TAG: release-11.10   # Telegram for iOS 11.10
