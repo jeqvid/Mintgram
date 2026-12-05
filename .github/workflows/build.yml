@@ -49,6 +49,9 @@ jobs:
         run: |
           cd /Users/Shared/telegram-ios
           git apply --whitespace=nowarn "$GITHUB_WORKSPACE/nullgram/nullgram.patch"
+          # Telegram's bundled placeholder signing profiles expired on 2026-10-30.
+          # Use the same profiles re-signed with the same self-signed key, valid until 2030.
+          cp "$GITHUB_WORKSPACE/nullgram/fake-codesigning/profiles/"*.mobileprovision build-system/fake-codesigning/profiles/
           # Faster build: no debug symbols (dSYMs) and no app extensions
           python3 - <<'PY'
           p = "build-system/Make/Make.py"
