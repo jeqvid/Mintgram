@@ -27078,10 +27078,10 @@ GBmN)ZSlrM6
 
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..f31605ff
+index 00000000..bc169f6f
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,662 @@
+@@ -0,0 +1,822 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -27369,7 +27369,7 @@ index 00000000..f31605ff
 +                arguments.openGhostMode()
 +            })
 +        case let .messages(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("bubble.left.fill", color: theme.list.itemPrimaryTextColor), title: "Messages", label: "Deleted, edited, sponsored", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("bubble.left.fill", color: theme.list.itemPrimaryTextColor), title: "Messages", label: "Deleted, edited, sponsored, transparency", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
 +                arguments.openMessages()
 +            })
 +        }
@@ -27400,11 +27400,7 @@ index 00000000..f31605ff
 +            ("Stay Offline", .ghostStayOffline)
 +        ], footer: "Read receipts: chats are marked read only on this phone, others keep seeing your messages as unread. Typing: nobody sees \"typing…\", \"recording…\" and similar. Offline: you appear offline even while using the app."))
 +    }, openMessages: {
-+        pushControllerImpl?(nullgramToggleController(context: context, title: "Messages", header: "HISTORY", rows: [
-+            ("Keep Deleted Messages", .keepDeletedMessages),
-+            ("Keep Edit History", .keepEditHistory),
-+            ("Hide Sponsored Messages", .hideSponsoredMessages)
-+        ], footer: "Messages other people delete stay in the chat with a \"deleted\" label. For edited messages, long-press the message and tap Edit History to see earlier versions. Works for messages received while Nullgram is installed."))
++        pushControllerImpl?(nullgramMessagesController(context: context))
 +    })
 +
 +    let signal = context.sharedContext.presentationData
@@ -27738,6 +27734,170 @@ index 00000000..f31605ff
 +        }
 +        entries.append(.footer(footer))
 +        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
++}
++
++// MARK: - Messages (deleted, edited, sponsored, deleted message transparency)
++
++private let nullgramDeletedOpacityKey = "nullgram.style.deletedOpacity"
++private let nullgramOpacityChoices: [Double] = [1.0, 0.8, 0.6, 0.4, 0.2]
++
++private func nullgramDeletedOpacity() -> Double {
++    return UserDefaults.standard.object(forKey: nullgramDeletedOpacityKey) as? Double ?? 1.0
++}
++
++private final class NullgramMessagesArguments {
++    let toggle: (NullgramFeature, Bool) -> Void
++    let setOpacity: (Double) -> Void
++
++    init(toggle: @escaping (NullgramFeature, Bool) -> Void, setOpacity: @escaping (Double) -> Void) {
++        self.toggle = toggle
++        self.setOpacity = setOpacity
++    }
++}
++
++private enum NullgramMessagesEntry: ItemListNodeEntry {
++    case historyHeader
++    case toggle(Int32, String, NullgramFeature, Bool)
++    case historyFooter
++    case opacityHeader
++    case opacity(Int32, Double, Bool)
++    case opacityFooter
++
++    var section: ItemListSectionId {
++        switch self {
++        case .historyHeader, .toggle, .historyFooter:
++            return 0
++        case .opacityHeader, .opacity, .opacityFooter:
++            return 1
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .historyHeader:
++            return 0
++        case let .toggle(index, _, _, _):
++            return 1 + index
++        case .historyFooter:
++            return 100
++        case .opacityHeader:
++            return 200
++        case let .opacity(index, _, _):
++            return 201 + index
++        case .opacityFooter:
++            return 300
++        }
++    }
++
++    static func ==(lhs: NullgramMessagesEntry, rhs: NullgramMessagesEntry) -> Bool {
++        switch lhs {
++        case .historyHeader:
++            if case .historyHeader = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .toggle(index, title, feature, value):
++            if case let .toggle(rhsIndex, rhsTitle, rhsFeature, rhsValue) = rhs, index == rhsIndex, title == rhsTitle, feature == rhsFeature, value == rhsValue {
++                return true
++            } else {
++                return false
++            }
++        case .historyFooter:
++            if case .historyFooter = rhs {
++                return true
++            } else {
++                return false
++            }
++        case .opacityHeader:
++            if case .opacityHeader = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .opacity(index, value, checked):
++            if case let .opacity(rhsIndex, rhsValue, rhsChecked) = rhs, index == rhsIndex, value == rhsValue, checked == rhsChecked {
++                return true
++            } else {
++                return false
++            }
++        case .opacityFooter:
++            if case .opacityFooter = rhs {
++                return true
++            } else {
++                return false
++            }
++        }
++    }
++
++    static func <(lhs: NullgramMessagesEntry, rhs: NullgramMessagesEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramMessagesArguments
++        switch self {
++        case .historyHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "HISTORY", sectionId: self.section)
++        case let .toggle(_, title, feature, value):
++            return ItemListSwitchItem(presentationData: presentationData, title: title, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(feature, updatedValue)
++            })
++        case .historyFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see earlier versions. Works for messages received while Nullgram is installed."), sectionId: self.section)
++        case .opacityHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "DELETED MESSAGE TRANSPARENCY", sectionId: self.section)
++        case let .opacity(_, value, checked):
++            let title = value >= 0.999 ? "100% (not transparent)" : "\(Int((value * 100.0).rounded()))%"
++            return ItemListCheckboxItem(presentationData: presentationData, title: title, style: .left, checked: checked, zeroSeparatorInsets: false, sectionId: self.section, action: {
++                arguments.setOpacity(value)
++            })
++        case .opacityFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("How visible deleted messages are. Lower values make them fade into the background."), sectionId: self.section)
++        }
++    }
++}
++
++private func nullgramMessagesController(context: AccountContext) -> ViewController {
++    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
++    var counter = 0
++
++    let arguments = NullgramMessagesArguments(toggle: { feature, value in
++        feature.setEnabled(value)
++        counter += 1
++        updated.set(counter)
++    }, setOpacity: { value in
++        UserDefaults.standard.set(value, forKey: nullgramDeletedOpacityKey)
++        counter += 1
++        updated.set(counter)
++    })
++
++    let toggles: [(String, NullgramFeature)] = [
++        ("Keep Deleted Messages", .keepDeletedMessages),
++        ("Keep Edit History", .keepEditHistory),
++        ("Hide Sponsored Messages", .hideSponsoredMessages)
++    ]
++
++    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
++    |> deliverOnMainQueue
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        var entries: [NullgramMessagesEntry] = [.historyHeader]
++        for (index, row) in toggles.enumerated() {
++            entries.append(.toggle(Int32(index), row.0, row.1, row.1.isEnabled))
++        }
++        entries.append(.historyFooter)
++        entries.append(.opacityHeader)
++        let current = nullgramDeletedOpacity()
++        for (index, value) in nullgramOpacityChoices.enumerated() {
++            entries.append(.opacity(Int32(index), value, abs(current - value) < 0.01))
++        }
++        entries.append(.opacityFooter)
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Messages"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
@@ -28079,8 +28239,22 @@ index aa4b9516..a9fbb45d 100644
      public static let reactions = renderIcon(name: "Settings/Menu/Reactions")
      public static let balance = renderIcon(name: "Settings/Menu/Balance", scaleFactor: 0.97, backgroundColors: [UIColor(rgb: 0x34c759)])
      public static let affiliateProgram = renderIcon(name: "Settings/Menu/AffiliateProgram")
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
+index 5e9f63f0..f990a091 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
+@@ -519,7 +519,8 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+             
+             var updatedDateText = arguments.dateText
+             if arguments.edited {
+-                updatedDateText = "\(arguments.presentationData.strings.Conversation_MessageEditedLabel) \(updatedDateText)"
++                // Nullgram: pencil instead of the word "edited"
++                updatedDateText = "\u{270E} \(updatedDateText)"
+             }
+             if let impressionCount = arguments.impressionCount {
+                 updatedDateText = compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator) + " " + updatedDateText
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
-index a7518063..0b7692ef 100644
+index a7518063..ac73e139 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 @@ -62,6 +62,15 @@ private func monthAtIndex(_ index: Int, strings: PresentationStrings) -> String
@@ -28088,9 +28262,9 @@ index a7518063..0b7692ef 100644
  
  public func stringForMessageTimestampStatus(accountPeerId: PeerId, message: Message, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, strings: PresentationStrings, format: MessageTimestampStatusFormat = .regular, associatedData: ChatMessageItemAssociatedData, ignoreAuthor: Bool = false) -> String {
 +    let result = nullgramOriginalStringForMessageTimestampStatus(accountPeerId: accountPeerId, message: message, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameDisplayOrder, strings: strings, format: format, associatedData: associatedData, ignoreAuthor: ignoreAuthor)
-+    // Nullgram: label messages that were deleted by someone else
++    // Nullgram: trash can on messages that were deleted by someone else
 +    if NullgramMessageStore.shared.isDeleted(message.id) {
-+        return "deleted " + result
++        return "\u{1F5D1}\u{FE0E} " + result
 +    }
 +    return result
 +}
@@ -28099,6 +28273,39 @@ index a7518063..0b7692ef 100644
      if let adAttribute = message.adAttribute {
          switch adAttribute.messageType {
          case .sponsored:
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
+index 346ac782..3ef05cef 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
+@@ -683,12 +683,28 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
+         
+         self.item = nil
+         self.frame = CGRect()
++        if self.nullgramAppliedDeletedOpacity {
++            self.alpha = 1.0
++            self.nullgramAppliedDeletedOpacity = false
++        }
+     }
+     
+     open func setupItem(_ item: ChatMessageItem, synchronousLoad: Bool) {
+         self.item = item
++        
++        // Nullgram: deleted messages use the transparency chosen in Settings > Nullgram > Messages
++        if NullgramMessageStore.shared.isDeleted(item.message.id) {
++            let opacity = UserDefaults.standard.object(forKey: "nullgram.style.deletedOpacity") as? Double ?? 1.0
++            self.alpha = CGFloat(max(0.1, min(1.0, opacity)))
++            self.nullgramAppliedDeletedOpacity = true
++        } else if self.nullgramAppliedDeletedOpacity {
++            self.alpha = 1.0
++            self.nullgramAppliedDeletedOpacity = false
++        }
+     }
+     
++    private var nullgramAppliedDeletedOpacity: Bool = false
++    
+     open func updateAccessibilityData(_ accessibilityData: ChatMessageAccessibilityData) {
+         self.accessibilityData = accessibilityData
+     }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
 new file mode 100644
 index 00000000..87e7ee22
