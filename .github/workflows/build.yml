@@ -40,7 +40,7 @@ jobs:
           sudo mkdir -p /Users/Shared
           sudo chown "$(whoami)" /Users/Shared
           # Source paths end up in the binary, so use the same stable path as Telegram's own CI
-          git clone --branch "$TELEGRAM_TAG" --recursive -j8 \
+          git clone --depth 1 --branch "$TELEGRAM_TAG" --recursive --shallow-submodules -j8 \
             https://github.com/TelegramMessenger/Telegram-iOS.git /Users/Shared/telegram-ios
           cd /Users/Shared/telegram-ios
           echo "Telegram app version: $(python3 -c 'import json;print(json.load(open("versions.json"))["app"])')"
@@ -49,6 +49,16 @@ jobs:
         run: |
           cd /Users/Shared/telegram-ios
           git apply --whitespace=nowarn "$GITHUB_WORKSPACE/nullgram/nullgram.patch"
+          # Faster build: no debug symbols (dSYMs) and no app extensions
+          python3 - <<'PY'
+          p = "build-system/Make/Make.py"
+          s = open(p).read()
+          for old, new in [("'--apple_generate_dsym',", "'--//Telegram:disableExtensions',"),
+                           ("'--output_groups=+dsyms',", "")]:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          open(p, "w").write(s)
+          PY
           git status --short
 
       - name: Select Xcode
@@ -84,6 +94,13 @@ jobs:
           json.dump(c, open("build-system/nullgram-configuration.json", "w"), indent=2)
           EOF
 
+      - name: Restore compiled cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/telegram-bazel-cache
+          key: nullgram-bazel-${{ github.run_id }}
+          restore-keys: nullgram-bazel-
+
       - name: Build
         run: |
           set -x
@@ -92,12 +109,20 @@ jobs:
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="/private/var/tmp/_bazel_containerhost" \
+            --cacheDir="$HOME/telegram-bazel-cache" \
             $OVERRIDE_XCODE \
             build \
             --configurationPath=build-system/nullgram-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
             --buildNumber="$BUILD_NUMBER"
+
+      - name: Save compiled cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/telegram-bazel-cache
+          key: nullgram-bazel-${{ github.run_id }}
 
       - name: Collect IPA
         run: |
