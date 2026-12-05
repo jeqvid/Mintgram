@@ -80,6 +80,18 @@ jobs:
           fi
           xcodebuild -version
 
+      - name: Install iOS platform for this Xcode
+        run: |
+          # Older Xcodes on the runner come without their iOS platform; the launch screen needs it
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $SDK"
+          if xcrun simctl list runtimes | grep -q "iOS $SDK"; then
+            echo "iOS $SDK platform already installed"
+          else
+            sudo xcodebuild -downloadPlatform iOS
+          fi
+          xcrun simctl list runtimes
+
       - name: Write build configuration
         env:
           API_ID: ${{ secrets.NULLGRAM_API_ID }}
