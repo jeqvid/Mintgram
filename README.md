@@ -11,6 +11,7 @@ A Telegram client for iPhone, based on the official **Telegram for iOS 11.10** s
 - Tapping it opens the **Nullgram** client settings screen, which is empty for now.
 
 - App icon: white with a black ∅ (same as the settings row)
+- Screenshot badge behind the Dynamic Island: white "NULLGRAM" pill (replaces Telegram's blue AppBadge)
 - Siri/iCloud disabled and app extensions left out, so it runs when sideloaded
 
 Everything else is stock Telegram 11.10. All changes are in `nullgram.patch`.
