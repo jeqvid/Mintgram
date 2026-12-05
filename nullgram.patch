@@ -6595,7 +6595,7 @@ index 00000000..87e7ee22
 +    return "≈ \(format(last.1))"
 +}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index fbb59175..1a8e8912 100644
+index fbb59175..1a81b9c3 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 @@ -532,6 +532,7 @@ private enum PeerInfoSettingsSection {
@@ -6626,32 +6626,72 @@ index fbb59175..1a8e8912 100644
          if !settings.proxySettings.servers.isEmpty {
              let proxyType: String
              if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
-@@ -1448,6 +1455,24 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
-                     currentPeerInfoSection = .peerInfoTrailing
-                 }
-                 
-+                // Nullgram: Info Display rows (user ID, estimated account creation date)
-+                if nullgramInfoDisplayEnabled(nullgramShowUserIdKey) {
-+                    let nullgramUserIdText = "\(user.id.id._internalGetInt64Value())"
-+                    items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9001, label: "ID", text: nullgramUserIdText, textColor: .primary, action: { _, _ in
-+                        UIPasteboard.general.string = nullgramUserIdText
-+                        if let controller = interaction.getController() {
-+                            controller.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID copied to clipboard"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
-+                        }
-+                    }, requestLayout: { animated in
-+                        interaction.requestLayout(animated)
-+                    }))
+@@ -1342,6 +1349,24 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+             )
+         }
+         
++        // Nullgram: Info Display rows (user ID, estimated account creation date)
++        if nullgramInfoDisplayEnabled(nullgramShowUserIdKey) {
++            let nullgramUserIdText = "\(user.id.id._internalGetInt64Value())"
++            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9001, label: "ID", text: nullgramUserIdText, textColor: .primary, action: { _, _ in
++                UIPasteboard.general.string = nullgramUserIdText
++                if let controller = interaction.getController() {
++                    controller.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID copied to clipboard"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
 +                }
-+                if nullgramInfoDisplayEnabled(nullgramShowRegistrationDateKey) {
-+                    items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9002, label: "Account created", text: nullgramEstimatedRegistrationDate(userId: user.id.id._internalGetInt64Value()), textColor: .primary, action: nil, requestLayout: { animated in
-+                        interaction.requestLayout(animated)
-+                    }))
++            }, requestLayout: { animated in
++                interaction.requestLayout(animated)
++            }))
++        }
++        if nullgramInfoDisplayEnabled(nullgramShowRegistrationDateKey) {
++            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9002, label: "Account created", text: nullgramEstimatedRegistrationDate(userId: user.id.id._internalGetInt64Value()), textColor: .primary, action: nil, requestLayout: { animated in
++                interaction.requestLayout(animated)
++            }))
++        }
++        
+         if let cachedData = data.cachedData as? CachedUserData {
+             if let birthday = cachedData.birthday {
+                 var hasBirthdayToday = false
+@@ -1683,6 +1708,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+         let ItemBalance = 9
+         let ItemEdit = 10
+         
++        // Nullgram: Info Display ID row
++        if nullgramInfoDisplayEnabled(nullgramShowUserIdKey) {
++            let nullgramPeerIdText = "-100\(channel.id.id._internalGetInt64Value())"
++            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9001, label: "ID", text: nullgramPeerIdText, textColor: .primary, action: { _, _ in
++                UIPasteboard.general.string = nullgramPeerIdText
++                if let controller = interaction.getController() {
++                    controller.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID copied to clipboard"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
 +                }
-+                
-                 if let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
-                 } else {
-                     if let starRefProgram = cachedData.starRefProgram, starRefProgram.endDate == nil {
-@@ -10445,6 +10470,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
++            }, requestLayout: { animated in
++                interaction.requestLayout(animated)
++            }))
++        }
++        
+         if let _ = data.threadData {
+             let mainUsername: String
+             if let addressName = channel.addressName {
+@@ -1922,6 +1960,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+             }
+         }
+     } else if let group = data.peer as? TelegramGroup {
++        // Nullgram: Info Display ID row
++        if nullgramInfoDisplayEnabled(nullgramShowUserIdKey) {
++            let nullgramPeerIdText = "-\(group.id.id._internalGetInt64Value())"
++            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9001, label: "ID", text: nullgramPeerIdText, textColor: .primary, action: { _, _ in
++                UIPasteboard.general.string = nullgramPeerIdText
++                if let controller = interaction.getController() {
++                    controller.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID copied to clipboard"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
++                }
++            }, requestLayout: { animated in
++                interaction.requestLayout(animated)
++            }))
++        }
++        
+         if let cachedData = data.cachedData as? CachedGroupData {
+             let aboutText: String?
+             if group.isFake {
+@@ -10445,6 +10496,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              if let starsContext = self.controller?.starsContext {
                  push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: starsContext))
              }
