@@ -10,12 +10,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TELEGRAM_TAG: release-12.6   # Telegram for iOS 12.6
+  TELEGRAM_TAG: release-11.10   # Telegram for iOS 11.10
 
 jobs:
   build:
-    # Telegram 12.6 needs Xcode 26.2 / macOS 26 (see versions.json in the source)
-    runs-on: macos-26
+    # Telegram 11.10 needs Xcode 16.2 / macOS 15 (see versions.json in the source)
+    runs-on: macos-15
     timeout-minutes: 360
 
     steps:
@@ -34,7 +34,7 @@ jobs:
         with:
           path: nullgram
 
-      - name: Checkout Telegram-iOS 12.6 source
+      - name: Checkout Telegram-iOS source
         run: |
           set -e
           sudo mkdir -p /Users/Shared
@@ -49,7 +49,7 @@ jobs:
         run: |
           cd /Users/Shared/telegram-ios
           git apply --whitespace=nowarn "$GITHUB_WORKSPACE/nullgram/nullgram.patch"
-          # Telegram's bundled placeholder signing profiles expired on 2026-10-30.
+          # Telegram's bundled placeholder signing profiles have expired.
           # Use the same profiles re-signed with the same self-signed key, valid until 2030.
           cp "$GITHUB_WORKSPACE/nullgram/fake-codesigning/profiles/"*.mobileprovision build-system/fake-codesigning/profiles/
           # Faster build: no debug symbols (dSYMs) and no app extensions
@@ -72,8 +72,8 @@ jobs:
           if [ -d "/Applications/Xcode_$XCODE_VERSION.app" ]; then
             sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
           else
-            # fall back to newest Xcode 26 on the runner
-            XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+            # fall back to the newest Xcode with the same major version
+            XC=$(ls -d /Applications/Xcode_${XCODE_VERSION%%.*}*.app | sort -V | tail -1)
             echo "::warning::Xcode $XCODE_VERSION not found, using $XC"
             sudo xcode-select -s "$XC/Contents/Developer"
             echo "OVERRIDE_XCODE=--overrideXcodeVersion" >> "$GITHUB_ENV"
@@ -105,8 +105,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/telegram-bazel-cache
-          key: nullgram-bazel-${{ github.run_id }}
-          restore-keys: nullgram-bazel-
+          key: nullgram-1110-bazel-${{ github.run_id }}
+          restore-keys: nullgram-1110-bazel-
 
       - name: Build
         run: |
@@ -129,17 +129,16 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/telegram-bazel-cache
-          key: nullgram-bazel-${{ github.run_id }}
+          key: nullgram-1110-bazel-${{ github.run_id }}
 
       - name: Collect IPA
         run: |
           cd /Users/Shared/telegram-ios
           mkdir -p "$GITHUB_WORKSPACE/out"
           IPA=""
-          if [ -f bazel-bin/Telegram/Telegram.ipa ]; then
-            IPA=bazel-bin/Telegram/Telegram.ipa
-          else
-            IPA=$(find -L bazel-out -path '*/bin/Telegram/Telegram.ipa' 2>/dev/null | head -1)
+          IPA=$(ls bazel-bin/Telegram/*.ipa 2>/dev/null | head -1)
+          if [ -z "$IPA" ]; then
+            IPA=$(find -L bazel-out -path '*/bin/Telegram/*.ipa' 2>/dev/null | head -1)
           fi
           if [ -z "$IPA" ]; then echo "::error::Telegram.ipa not found"; exit 1; fi
           echo "Found $IPA"
@@ -149,6 +148,6 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Nullgram-12.6
+          name: Nullgram-11.10
           path: out/Nullgram.ipa
           retention-days: 30

@@ -53,7 +53,7 @@ if ($LASTEXITCODE -eq 0) {
 } else {
     # Public repo: GitHub's macOS build machines are free for public repos.
     # Your api_id/api_hash are stored as encrypted secrets, not in the files.
-    & $gh repo create $RepoName --public --description "Nullgram - Telegram 12.6 client for iPhone"
+    & $gh repo create $RepoName --public --description "Nullgram - Telegram 11.10 client for iPhone"
     if ($LASTEXITCODE -ne 0) { Fail "Could not create the repo." }
     Start-Sleep -Seconds 3
 }
@@ -107,7 +107,7 @@ Write-Host "Build started: $url" -ForegroundColor Green
 Start-Process $url
 Write-Host ""
 Write-Host "The first build usually takes 1-3 hours. Keep this window open to auto-download the IPA,"
-Write-Host "or close it and download the 'Nullgram-12.6' artifact from the link above later."
+Write-Host "or close it and download the 'Nullgram-11.10' artifact from the link above later."
 
 # ---------- 6. Wait + download ----------
 & $gh run watch $runId --repo $repo --interval 60 --exit-status
@@ -116,7 +116,7 @@ if ($LASTEXITCODE -ne 0) { Fail "Build failed. Open $url, copy the red error lin
 Step "Downloading Nullgram.ipa"
 $dest = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Nullgram'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-& $gh run download $runId --repo $repo --name 'Nullgram-12.6' --dir $dest
+& $gh run download $runId --repo $repo --name 'Nullgram-11.10' --dir $dest
 if ($LASTEXITCODE -ne 0) { Fail "Download failed. Get it manually from $url" }
 
 Write-Host ""

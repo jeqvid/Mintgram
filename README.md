@@ -1,7 +1,7 @@
 # Nullgram
 
-A Telegram client for iPhone, based on the official **Telegram for iOS 12.6** source
-(`TelegramMessenger/Telegram-iOS`, tag `release-12.6`).
+A Telegram client for iPhone, based on the official **Telegram for iOS 11.10** source
+(`TelegramMessenger/Telegram-iOS`, tag `release-11.10`).
 
 ## What it changes
 
@@ -10,7 +10,10 @@ A Telegram client for iPhone, based on the official **Telegram for iOS 12.6** so
   like the Whitegram row in Whitegram.
 - Tapping it opens the **Nullgram** client settings screen, which is empty for now.
 
-Everything else is stock Telegram 12.6. All changes are in `nullgram.patch`.
+- App icon: white with a black ∅ (same as the settings row)
+- Siri/iCloud disabled and app extensions left out, so it runs when sideloaded
+
+Everything else is stock Telegram 11.10. All changes are in `nullgram.patch`.
 
 ## Easiest: one click on Windows
 
@@ -28,7 +31,7 @@ asks for your api_id/api_hash, creates the repo, starts the build and downloads
    - `NULLGRAM_API_HASH`
 4. Actions tab → **Build Nullgram IPA** → **Run workflow**.
 5. When it finishes (first build is long, often 1–3 hours), download the
-   **Nullgram-12.6** artifact. It contains `Nullgram.ipa`.
+   **Nullgram-11.10** artifact. It contains `Nullgram.ipa`.
 
 ## Installing
 
@@ -47,10 +50,10 @@ Edit `submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift`
 
 ## Building on a Mac instead
 
-Requires macOS 26 and Xcode 26.2.
+Requires macOS 15 and Xcode 16.2.
 
 ```sh
-git clone --branch release-12.6 --recursive https://github.com/TelegramMessenger/Telegram-iOS.git
+git clone --branch release-11.10 --recursive https://github.com/TelegramMessenger/Telegram-iOS.git
 cd Telegram-iOS
 git apply ../nullgram.patch
 # then follow Telegram-iOS README.md (Make.py build, release_arm64)
