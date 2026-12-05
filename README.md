@@ -1,11 +1,11 @@
-# Nullgram
+# Fraudgram
 
 A Telegram client for iPhone, based on the official **Telegram for iOS 11.10** source
 (`TelegramMessenger/Telegram-iOS`, tag `release-11.10`).
 
 ## What it changes
 
-- App name on the home screen: **Nullgram**
+- App name on the home screen: **Fraudgram**
 - New **Nullgram** row in Settings, just under "My Profile" (white icon with a ∅ symbol),
   like the Whitegram row in Whitegram.
 - Tapping it opens the **Nullgram** client settings screen, which is empty for now.
@@ -28,7 +28,7 @@ Everything else is stock Telegram 11.10. All changes are in `nullgram.patch`.
 
 Double-click `Build-Nullgram.bat`. It installs GitHub CLI if needed, signs you in to GitHub,
 asks for your api_id/api_hash, creates the repo, starts the build and downloads
-`Nullgram.ipa` to `Desktop\Nullgram` when done.
+`Fraudgram.ipa` to `Desktop\Nullgram` when done.
 
 ## Building the IPA manually (GitHub Actions, no Mac needed)
 
@@ -40,7 +40,7 @@ asks for your api_id/api_hash, creates the repo, starts the build and downloads
    - `NULLGRAM_API_HASH`
 4. Actions tab → **Build Nullgram IPA** → **Run workflow**.
 5. When it finishes (first build is long, often 1–3 hours), download the
-   **Nullgram-11.10** artifact. It contains `Nullgram.ipa`.
+   **Fraudgram-11.10** artifact. It contains `Fraudgram.ipa`.
 
 ## Installing
 

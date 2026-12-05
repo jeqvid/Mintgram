@@ -1,4 +1,4 @@
-name: Build Nullgram IPA
+name: Build Fraudgram IPA
 
 on:
   workflow_dispatch:
@@ -182,12 +182,12 @@ jobs:
           fi
           if [ -z "$IPA" ]; then echo "::error::Telegram.ipa not found"; exit 1; fi
           echo "Found $IPA"
-          cp "$IPA" "$GITHUB_WORKSPACE/out/Nullgram.ipa"
+          cp "$IPA" "$GITHUB_WORKSPACE/out/Fraudgram.ipa"
           ls -lh "$GITHUB_WORKSPACE/out"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Nullgram-11.10
-          path: out/Nullgram.ipa
+          name: Fraudgram-11.10
+          path: out/Fraudgram.ipa
           retention-days: 30
