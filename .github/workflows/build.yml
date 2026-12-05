@@ -131,9 +131,15 @@ jobs:
         run: |
           cd /Users/Shared/telegram-ios
           mkdir -p "$GITHUB_WORKSPACE/out"
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" "$GITHUB_WORKSPACE/out/Nullgram.ipa"
-          done
+          IPA=""
+          if [ -f bazel-bin/Telegram/Telegram.ipa ]; then
+            IPA=bazel-bin/Telegram/Telegram.ipa
+          else
+            IPA=$(find -L bazel-out -path '*/bin/Telegram/Telegram.ipa' 2>/dev/null | head -1)
+          fi
+          if [ -z "$IPA" ]; then echo "::error::Telegram.ipa not found"; exit 1; fi
+          echo "Found $IPA"
+          cp "$IPA" "$GITHUB_WORKSPACE/out/Nullgram.ipa"
           ls -lh "$GITHUB_WORKSPACE/out"
 
       - name: Upload IPA
