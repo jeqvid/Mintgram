@@ -109,8 +109,8 @@ jobs:
           # Sideloaded apps (Sideloadly/AltStore/LiveContainer) don't get Siri/iCloud entitlements;
           # leaving these on makes the app crash on launch.
           c["enable_siri"] = False
-          # Own app ID, so iOS doesn't treat Nullgram as the official Telegram (island pill, etc.)
-          c["bundle_id"] = "com.nullgram.app"
+          # Own app ID, so iOS doesn't treat Fraudgram as the official Telegram (island pill, etc.)
+          c["bundle_id"] = "com.fraudgram.app"
           c["enable_icloud"] = False
           json.dump(c, open("build-system/nullgram-configuration.json", "w"), indent=2)
           EOF

@@ -18,7 +18,7 @@ A Telegram client for iPhone, based on the official **Telegram for iOS 11.10** s
   (switches to show a user's ID and estimated account creation date on their profile)
 - Welcome screen says Nullgram and shows the Nullgram logo
 - Black and white theme by default (night theme, white accent)
-- Own app ID: com.nullgram.app
+- Own app ID: com.fraudgram.app
 - Ghost mode (from Ghostgram's idea): don't send read receipts, hide typing, stay offline
 - Messages: keep messages others delete (labelled "deleted"), keep edit history (long-press → Edit History), hide sponsored messages
 
