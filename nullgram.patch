@@ -5490,6 +5490,19 @@ index 174276a9..91be45eb 100644
  "NSContactsUsageDescription" = "سيقوم تيليجرام برفع جهات الاتصال الخاصة بك باستمرار إلى خوادم التخزين السحابية ذات التشفير العالي لتتمكن من التواصل مع أصدقائك من خلال جميع أجهزتك.";
  "NSLocationWhenInUseUsageDescription" = "عندما ترغب في مشاركة مكانك مع أصدقائك، تيليجرام يحتاج لصلاحيات لعرض الخريطة لهم.";
  "NSLocationAlwaysAndWhenInUseUsageDescription" = "عندما تختار أن تشارك مكانك بشكل حي مع أصدقائك في المحادثة، يحتاج تيليجرام إلى الوصول لموقعك في الخلفية حتى بعد إغلاق تيليجرام خلال فترة المشاركة.";
+diff --git a/Telegram/Telegram-iOS/en.lproj/Localizable.strings b/Telegram/Telegram-iOS/en.lproj/Localizable.strings
+index 23ac7ddc..fca67d94 100644
+--- a/Telegram/Telegram-iOS/en.lproj/Localizable.strings
++++ b/Telegram/Telegram-iOS/en.lproj/Localizable.strings
+@@ -401,7 +401,7 @@
+ "Date.ChatDateHeaderYear" = "%1$@ %2$@, %3$@";
+ 
+ // Tour
+-"Tour.Title1" = "Telegram";
++"Tour.Title1" = "Nullgram";
+ "Tour.Text1" = "The world's **fastest** messaging app.\nIt is **free** and **secure**.";
+ 
+ "Tour.Title2" = "Fast";
 diff --git a/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings b/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
 index b692e0af..4ea00e55 100644
 --- a/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
@@ -5501,15 +5514,442 @@ index b692e0af..4ea00e55 100644
  "NSContactsUsageDescription" = "Telegram will continuously upload your contacts to its heavily encrypted cloud servers to let you connect with your friends across all your devices.";
  "NSLocationWhenInUseUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다.";
  "NSLocationAlwaysUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다. 애플워치에 위치 전송을 위해서도 필요합니다.";
+diff --git a/submodules/RMIntro/Sources/core/animations.c b/submodules/RMIntro/Sources/core/animations.c
+index 6dc53f1c..3d141513 100644
+--- a/submodules/RMIntro/Sources/core/animations.c
++++ b/submodules/RMIntro/Sources/core/animations.c
+@@ -425,7 +425,7 @@ void on_surface_created() {
+     // Telegram
+     telegram_sphere = create_textured_rectangle(CSizeMake(148, 148), telegram_sphere_texture);
+     telegram_plane = create_textured_rectangle(CSizeMake(82, 74), telegram_plane_texture);
+-    telegram_plane.params.anchor=xyzMake(6, -5, 0);
++    telegram_plane.params.anchor=xyzMake(0, 0, 0); // Nullgram: logo is symmetric, no offset
+ 
+ 
+ 
+diff --git a/submodules/RMIntro/Sources/platform/ios/Resources/telegram_plane1@2x.png b/submodules/RMIntro/Sources/platform/ios/Resources/telegram_plane1@2x.png
+index 7a5a342bc9ce71c8c9e86846c23560e5cbcc7d16..a79a65c6136238b93c233a237d98f7b34bdece40 100644
+GIT binary patch
+literal 4941
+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
+C=Uk8g
+
+literal 1248
+zcmcJ>{Xf%r008ihL(`a7SY<1=lxOob550yg@-U``JQNX^hbW=5x-D|*<RM$9wKHmY
+z$aY2^vU!z?Q_OkDvGoe4GRs!C?#Q+}tve6*x<BIHKfNm=DI^3O4F>=q!a{=%0|0mc
+z0Jf1n0Km!Y8yNr~HS%CgFaTiVe|9q%(EtFzQV&z2!4@M+tb-fDKQ!`aN@gCdxV);S
+zL2$3<$%y1PomwRy3%7{@z`!IdC?JNWw=@fz7P%k|<az~R5ZdteTCTP;*Ex%2tl>hF
+za6;e!Zo!tv;c&9)s!genF1FyqTZsups{HY53Eis`%9^c7UZwpE^vCPVxJf6xh310N
+z_VL3+kIqa@;plmJ?C!dQGq~KYNmD6HMC5fOutdbPUepL3Bh04tTSshZhf$<9Jqsfh
+zD@NhC0?Pe>&{>(}sk>4%Cp}c*ztGOV>#3_$_&@E>^wOH`)zuFLU{)s=8Z?P@IK%8W
+z5k))(zkjs5neCne`F5TZW;&3+e83u*$d==ugss=TU3$A5FH2ajdpo85>;e_MeC+oE
+zFN{(fvT`$ijnnhT%?L(keviJok*0SX+ow`Jan)oD`R=TfmU-c2yy=g|Y>Y}gP20}w
+zC2j4UCx+0PePp)z^GX7WTqtQDwstsIe|H6rp(;9ItrVU=L&EH2-b`Tff*2B#>~xtU
+z>vp54tN0b_A^g7mtmBM_ko&@kJY+PNcUjzbC9hKYh7nR`sTtlmFQ|_G^npL*9U`!>
+z_kP6LHe=aH5&o%NOmWz``_46ssSo@iT!`4OdF*v~Wi+FlMENO^Tsink=ZYfC%JY5Z
+zoLAYV+>Ub)&J=GWqTb7Q{VxxwU7x!Btl_J1Xdg#)>{*+>q4JlKLyU;5a8zK0$2Rl&
+z+UZhvQ~1d?RqLSd6pd-N<I-A7j-z7B8?Mz{yE-Gx?EZlF-&n0-b8|^*Nj`Ouw1?&q
+zDn6=knbMkVTHZr!3ZZ@5aS^G@hr}n4nHZ?U?uWuq3q@}ldzB!>Q!}>rV6D>jPuh`u
+zPNgPR9V5DYndKw66E2zw{?gf_Cdh(kS(MGLEhd;5g-Oz)oiZz~Co^C(DY5DdNya~v
+zCmq}1Oj74G)s4TT?-&#0#r9^8ch|lgMAa^AOUm}GOJ8w3z`c(CT>i(}2xif4!0Q<K
+z{n-bC*Pi<G)LV(WB`CVs(+St=9)Zl6jha9gEjkD;Z$CyR%LiF3Mk#D-@Ly_d7xG*&
+z442-%3u?Y+u04;e_CHRF-(>xXJ@xeaQsIg^B_Q6J)<C-IBo7RT!oN#?gxeP%O)*YB
+z73k<oyTL>Xi}#<3KzSEB!N`$nvX!pKY(Y7gjinIB5#rIZ_+2F`IsJ%jlTfQ@>s5sw
+zu^MP;FC2D;a^9y^G*pNDtoV_`B_x$d;z}(LM$nS7^3J}#z3Y`HRBosDmC1C_)vtuI
+z4YWf_jg@$`?BNx{7dPh-i;Y{uw7q?%`%CD$^c+0w!tiPL@j&mA{xeeP2}AnxrYo^k
+z_I?R%c*yu!@&yEaV28ntuZy0SCfAya*h{#1Ch8rTbL+h2qQu2>-3@}E@AR)N8gw0@
+S|FZ@F0AazDppFA6m;VK&bbto{
+
+diff --git a/submodules/RMIntro/Sources/platform/ios/Resources/telegram_sphere@2x.png b/submodules/RMIntro/Sources/platform/ios/Resources/telegram_sphere@2x.png
+index 5048850c0ba9310ad063f19387c19df0ba71ca2b..623cdd5e82bdd038704117e9dac4ec3168ee8f8f 100644
+GIT binary patch
+literal 5517
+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
+F{6D(Dh!6k(
+
+literal 9153
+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
+GBmN)ZSlrM6
+
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..cbafcdd7
+index 00000000..2da8b5b2
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,520 @@
 +import Foundation
 +import UIKit
 +import Display
++import AsyncDisplayKit
 +import SwiftSignalKit
 +import TelegramCore
 +import TelegramPresentationData
@@ -5517,41 +5957,231 @@ index 00000000..cbafcdd7
 +import PresentationDataUtils
 +import AccountContext
 +
-+// Nullgram client settings.
-+// Intentionally empty for now: add new cases to NullgramSettingsEntry
-+// and append them in nullgramSettingsEntries() to add options.
++// MARK: - Shared helpers
++
++// Same keys as PeerInfoScreen/Sources/NullgramInfoDisplay.swift (separate module, so they are repeated here).
++private let nullgramShowUserIdKey = "nullgram.infoDisplay.showUserId"
++private let nullgramShowRegistrationDateKey = "nullgram.infoDisplay.showRegistrationDate"
++
++private func nullgramInfoDisplayEnabled(_ key: String) -> Bool {
++    let defaults = UserDefaults.standard
++    if defaults.object(forKey: key) == nil {
++        return true
++    }
++    return defaults.bool(forKey: key)
++}
++
++private func nullgramVersionString() -> String {
++    let info = Bundle.main.infoDictionary
++    let version = (info?["CFBundleShortVersionString"] as? String) ?? "?"
++    let build = (info?["CFBundleVersion"] as? String) ?? "?"
++    return "\(version) (\(build))"
++}
++
++private func nullgramRowIcon(_ systemName: String, color: UIColor) -> UIImage? {
++    if #available(iOS 13.0, *) {
++        let configuration = UIImage.SymbolConfiguration(pointSize: 19.0, weight: .regular)
++        return UIImage(systemName: systemName, withConfiguration: configuration)?.withTintColor(color, renderingMode: .alwaysOriginal)
++    } else {
++        return nil
++    }
++}
++
++private func nullgramLogoImage(color: UIColor, size: CGFloat) -> UIImage? {
++    return generateImage(CGSize(width: size, height: size), rotatedContext: { size, context in
++        let bounds = CGRect(origin: CGPoint(), size: size)
++        context.clear(bounds)
++        let unit = size.width / 29.0
++        let inset = 7.5 * unit
++        let extra = 1.5 * unit
++        context.setStrokeColor(color.cgColor)
++        context.setLineWidth(2.4 * unit)
++        context.setLineCap(.round)
++        context.strokeEllipse(in: bounds.insetBy(dx: inset, dy: inset))
++        context.move(to: CGPoint(x: size.width - inset + extra, y: inset - extra))
++        context.addLine(to: CGPoint(x: inset - extra, y: size.height - inset + extra))
++        context.strokePath()
++    })
++}
++
++// MARK: - Header item (big logo, name, version)
++
++private final class NullgramHeaderItem: ListViewItem, ItemListItem {
++    let theme: PresentationTheme
++    let title: String
++    let subtitle: String
++    let sectionId: ItemListSectionId
++
++    init(theme: PresentationTheme, title: String, subtitle: String, sectionId: ItemListSectionId) {
++        self.theme = theme
++        self.title = title
++        self.subtitle = subtitle
++        self.sectionId = sectionId
++    }
++
++    func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, previousItem: ListViewItem?, nextItem: ListViewItem?, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
++        async {
++            let node = NullgramHeaderItemNode()
++            let (layout, apply) = node.asyncLayout()(self, params, itemListNeighbors(item: self, topItem: previousItem as? ItemListItem, bottomItem: nextItem as? ItemListItem))
++            node.contentSize = layout.contentSize
++            node.insets = layout.insets
++            Queue.mainQueue().async {
++                completion(node, {
++                    return (nil, { _ in apply() })
++                })
++            }
++        }
++    }
++
++    func updateNode(async: @escaping (@escaping () -> Void) -> Void, node: @escaping () -> ListViewItemNode, params: ListViewItemLayoutParams, previousItem: ListViewItem?, nextItem: ListViewItem?, animation: ListViewItemUpdateAnimation, completion: @escaping (ListViewItemNodeLayout, @escaping (ListViewItemApply) -> Void) -> Void) {
++        Queue.mainQueue().async {
++            guard let nodeValue = node() as? NullgramHeaderItemNode else {
++                assertionFailure()
++                return
++            }
++            let makeLayout = nodeValue.asyncLayout()
++            async {
++                let (layout, apply) = makeLayout(self, params, itemListNeighbors(item: self, topItem: previousItem as? ItemListItem, bottomItem: nextItem as? ItemListItem))
++                Queue.mainQueue().async {
++                    completion(layout, { _ in
++                        apply()
++                    })
++                }
++            }
++        }
++    }
++}
++
++private final class NullgramHeaderItemNode: ListViewItemNode {
++    private let logoNode: ASImageNode
++    private let titleNode: TextNode
++    private let subtitleNode: TextNode
++    private var item: NullgramHeaderItem?
++
++    init() {
++        self.logoNode = ASImageNode()
++        self.logoNode.isLayerBacked = true
++        self.logoNode.displaysAsynchronously = false
++
++        self.titleNode = TextNode()
++        self.titleNode.isUserInteractionEnabled = false
++        self.titleNode.contentsScale = UIScreen.main.scale
++
++        self.subtitleNode = TextNode()
++        self.subtitleNode.isUserInteractionEnabled = false
++        self.subtitleNode.contentsScale = UIScreen.main.scale
++
++        super.init(layerBacked: false, dynamicBounce: false)
++
++        self.addSubnode(self.logoNode)
++        self.addSubnode(self.titleNode)
++        self.addSubnode(self.subtitleNode)
++    }
++
++    func asyncLayout() -> (_ item: NullgramHeaderItem, _ params: ListViewItemLayoutParams, _ neighbors: ItemListNeighbors) -> (ListViewItemNodeLayout, () -> Void) {
++        let makeTitleLayout = TextNode.asyncLayout(self.titleNode)
++        let makeSubtitleLayout = TextNode.asyncLayout(self.subtitleNode)
++        let currentItem = self.item
++
++        return { item, params, neighbors in
++            let logoSize: CGFloat = 140.0
++            let constrainedWidth = params.width - params.leftInset - params.rightInset - 32.0
++
++            let title = NSAttributedString(string: item.title, font: Font.bold(34.0), textColor: item.theme.list.itemPrimaryTextColor)
++            let (titleLayout, titleApply) = makeTitleLayout(TextNodeLayoutArguments(attributedString: title, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: constrainedWidth, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: UIEdgeInsets()))
++
++            let subtitle = NSAttributedString(string: item.subtitle, font: Font.medium(17.0), textColor: item.theme.list.itemSecondaryTextColor)
++            let (subtitleLayout, subtitleApply) = makeSubtitleLayout(TextNodeLayoutArguments(attributedString: subtitle, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: constrainedWidth, height: .greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: UIEdgeInsets()))
++
++            let logoTop: CGFloat = 8.0
++            let titleTop = logoTop + logoSize + 6.0
++            let subtitleTop = titleTop + titleLayout.size.height + 4.0
++            let contentSize = CGSize(width: params.width, height: subtitleTop + subtitleLayout.size.height + 16.0)
++            let layout = ListViewItemNodeLayout(contentSize: contentSize, insets: itemListNeighborsGroupedInsets(neighbors, params))
++
++            return (layout, { [weak self] in
++                guard let strongSelf = self else {
++                    return
++                }
++                strongSelf.item = item
++                if currentItem?.theme !== item.theme || strongSelf.logoNode.image == nil {
++                    strongSelf.logoNode.image = nullgramLogoImage(color: item.theme.list.itemPrimaryTextColor, size: logoSize)
++                }
++                strongSelf.logoNode.frame = CGRect(origin: CGPoint(x: floor((params.width - logoSize) / 2.0), y: logoTop), size: CGSize(width: logoSize, height: logoSize))
++
++                let _ = titleApply()
++                strongSelf.titleNode.frame = CGRect(origin: CGPoint(x: floor((params.width - titleLayout.size.width) / 2.0), y: titleTop), size: titleLayout.size)
++
++                let _ = subtitleApply()
++                strongSelf.subtitleNode.frame = CGRect(origin: CGPoint(x: floor((params.width - subtitleLayout.size.width) / 2.0), y: subtitleTop), size: subtitleLayout.size)
++
++                strongSelf.accessibilityLabel = "\(item.title), \(item.subtitle)"
++            })
++        }
++    }
++}
++
++// MARK: - Main Nullgram screen
 +
 +private final class NullgramSettingsArguments {
-+    init() {
++    let openAbout: () -> Void
++    let openInfoDisplay: () -> Void
++
++    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void) {
++        self.openAbout = openAbout
++        self.openInfoDisplay = openInfoDisplay
 +    }
 +}
 +
 +private enum NullgramSettingsSection: Int32 {
-+    case general
++    case header
++    case about
++    case features
 +}
 +
 +private enum NullgramSettingsEntry: ItemListNodeEntry {
-+    // Placeholder so the list type compiles; it is never added to the list.
-+    case info(String)
++    case header(PresentationTheme, String)
++    case about(PresentationTheme)
++    case infoDisplay(PresentationTheme)
 +
 +    var section: ItemListSectionId {
 +        switch self {
-+        case .info:
-+            return NullgramSettingsSection.general.rawValue
++        case .header:
++            return NullgramSettingsSection.header.rawValue
++        case .about:
++            return NullgramSettingsSection.about.rawValue
++        case .infoDisplay:
++            return NullgramSettingsSection.features.rawValue
 +        }
 +    }
 +
 +    var stableId: Int32 {
 +        switch self {
-+        case .info:
++        case .header:
 +            return 0
++        case .about:
++            return 1
++        case .infoDisplay:
++            return 2
 +        }
 +    }
 +
 +    static func ==(lhs: NullgramSettingsEntry, rhs: NullgramSettingsEntry) -> Bool {
 +        switch lhs {
-+        case let .info(lhsText):
-+            if case let .info(rhsText) = rhs, lhsText == rhsText {
++        case let .header(lhsTheme, lhsVersion):
++            if case let .header(rhsTheme, rhsVersion) = rhs, lhsTheme === rhsTheme, lhsVersion == rhsVersion {
++                return true
++            } else {
++                return false
++            }
++        case let .about(lhsTheme):
++            if case let .about(rhsTheme) = rhs, lhsTheme === rhsTheme {
++                return true
++            } else {
++                return false
++            }
++        case let .infoDisplay(lhsTheme):
++            if case let .infoDisplay(rhsTheme) = rhs, lhsTheme === rhsTheme {
 +                return true
 +            } else {
 +                return false
@@ -5564,31 +6194,277 @@ index 00000000..cbafcdd7
 +    }
 +
 +    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramSettingsArguments
 +        switch self {
-+        case let .info(text):
-+            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
++        case let .header(theme, version):
++            return NullgramHeaderItem(theme: theme, title: "Nullgram", subtitle: version, sectionId: self.section)
++        case let .about(theme):
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("person.fill", color: theme.list.itemPrimaryTextColor), title: "About Nullgram", label: "Version, Telegram base, source code", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++                arguments.openAbout()
++            })
++        case let .infoDisplay(theme):
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("info.circle.fill", color: theme.list.itemPrimaryTextColor), title: "Info Display", label: "User ID, account creation date", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++                arguments.openInfoDisplay()
++            })
 +        }
 +    }
 +}
 +
 +private func nullgramSettingsEntries(presentationData: PresentationData) -> [NullgramSettingsEntry] {
-+    let entries: [NullgramSettingsEntry] = []
-+    return entries
++    return [
++        .header(presentationData.theme, nullgramVersionString()),
++        .about(presentationData.theme),
++        .infoDisplay(presentationData.theme)
++    ]
 +}
 +
 +public func nullgramSettingsController(context: AccountContext) -> ViewController {
-+    let arguments = NullgramSettingsArguments()
++    var pushControllerImpl: ((ViewController) -> Void)?
++
++    let arguments = NullgramSettingsArguments(openAbout: {
++        pushControllerImpl?(nullgramAboutController(context: context))
++    }, openInfoDisplay: {
++        pushControllerImpl?(nullgramInfoDisplayController(context: context))
++    })
 +
 +    let signal = context.sharedContext.presentationData
 +    |> deliverOnMainQueue
 +    |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
-+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Nullgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(""), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: nullgramSettingsEntries(presentationData: presentationData), style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
 +
 +    let controller = ItemListController(context: context, state: signal)
++    pushControllerImpl = { [weak controller] c in
++        (controller?.navigationController as? NavigationController)?.pushViewController(c)
++    }
 +    return controller
++}
++
++// MARK: - About Nullgram
++
++private final class NullgramAboutArguments {
++    let openSource: () -> Void
++
++    init(openSource: @escaping () -> Void) {
++        self.openSource = openSource
++    }
++}
++
++private enum NullgramAboutEntry: ItemListNodeEntry {
++    case version(String)
++    case base(String)
++    case source
++    case footer
++
++    var section: ItemListSectionId {
++        switch self {
++        case .version, .base, .source, .footer:
++            return 0
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .version:
++            return 0
++        case .base:
++            return 1
++        case .source:
++            return 2
++        case .footer:
++            return 3
++        }
++    }
++
++    static func ==(lhs: NullgramAboutEntry, rhs: NullgramAboutEntry) -> Bool {
++        switch lhs {
++        case let .version(value):
++            if case .version(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .base(value):
++            if case .base(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case .source:
++            if case .source = rhs {
++                return true
++            } else {
++                return false
++            }
++        case .footer:
++            if case .footer = rhs {
++                return true
++            } else {
++                return false
++            }
++        }
++    }
++
++    static func <(lhs: NullgramAboutEntry, rhs: NullgramAboutEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramAboutArguments
++        switch self {
++        case let .version(value):
++            return ItemListDisclosureItem(presentationData: presentationData, title: "Version", label: value, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: nil)
++        case let .base(value):
++            return ItemListDisclosureItem(presentationData: presentationData, title: "Based on", label: value, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: nil)
++        case .source:
++            return ItemListDisclosureItem(presentationData: presentationData, title: "Source code", label: "GitHub", sectionId: self.section, style: .blocks, action: {
++                arguments.openSource()
++            })
++        case .footer:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Nullgram is an unofficial Telegram client. It uses the Telegram API but is not made by Telegram."), sectionId: self.section)
++        }
++    }
++}
++
++private func nullgramAboutController(context: AccountContext) -> ViewController {
++    let arguments = NullgramAboutArguments(openSource: {
++        context.sharedContext.applicationBindings.openUrl("https://github.com/jeqvid/Nullgram")
++    })
++
++    let telegramVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
++
++    let signal = context.sharedContext.presentationData
++    |> deliverOnMainQueue
++    |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let entries: [NullgramAboutEntry] = [
++            .version(nullgramVersionString()),
++            .base("Telegram for iOS \(telegramVersion)"),
++            .source,
++            .footer
++        ]
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("About Nullgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
++}
++
++// MARK: - Info Display
++
++private final class NullgramInfoDisplayArguments {
++    let toggle: (String, Bool) -> Void
++
++    init(toggle: @escaping (String, Bool) -> Void) {
++        self.toggle = toggle
++    }
++}
++
++private enum NullgramInfoDisplayEntry: ItemListNodeEntry {
++    case header
++    case userId(Bool)
++    case registrationDate(Bool)
++    case footer
++
++    var section: ItemListSectionId {
++        switch self {
++        case .header, .userId, .registrationDate, .footer:
++            return 0
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .header:
++            return 0
++        case .userId:
++            return 1
++        case .registrationDate:
++            return 2
++        case .footer:
++            return 3
++        }
++    }
++
++    static func ==(lhs: NullgramInfoDisplayEntry, rhs: NullgramInfoDisplayEntry) -> Bool {
++        switch lhs {
++        case .header:
++            if case .header = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .userId(value):
++            if case .userId(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .registrationDate(value):
++            if case .registrationDate(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case .footer:
++            if case .footer = rhs {
++                return true
++            } else {
++                return false
++            }
++        }
++    }
++
++    static func <(lhs: NullgramInfoDisplayEntry, rhs: NullgramInfoDisplayEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramInfoDisplayArguments
++        switch self {
++        case .header:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "SHOW ON PROFILES", sectionId: self.section)
++        case let .userId(value):
++            return ItemListSwitchItem(presentationData: presentationData, title: "User ID", value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(nullgramShowUserIdKey, updatedValue)
++            })
++        case let .registrationDate(value):
++            return ItemListSwitchItem(presentationData: presentationData, title: "Account Creation Date", value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(nullgramShowRegistrationDateKey, updatedValue)
++            })
++        case .footer:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Tap the ID on a profile to copy it. The creation date is estimated from the user ID, so it can be off by a few months."), sectionId: self.section)
++        }
++    }
++}
++
++private func nullgramInfoDisplayController(context: AccountContext) -> ViewController {
++    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
++    var counter = 0
++
++    let arguments = NullgramInfoDisplayArguments(toggle: { key, value in
++        UserDefaults.standard.set(value, forKey: key)
++        counter += 1
++        updated.set(counter)
++    })
++
++    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
++    |> deliverOnMainQueue
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let entries: [NullgramInfoDisplayEntry] = [
++            .header,
++            .userId(nullgramInfoDisplayEnabled(nullgramShowUserIdKey)),
++            .registrationDate(nullgramInfoDisplayEnabled(nullgramShowRegistrationDateKey)),
++            .footer
++        ]
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Info Display"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
 +}
 diff --git a/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift b/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift
 index aa4b9516..a9fbb45d 100644
@@ -5617,8 +6493,109 @@ index aa4b9516..a9fbb45d 100644
      public static let reactions = renderIcon(name: "Settings/Menu/Reactions")
      public static let balance = renderIcon(name: "Settings/Menu/Balance", scaleFactor: 0.97, backgroundColors: [UIColor(rgb: 0x34c759)])
      public static let affiliateProgram = renderIcon(name: "Settings/Menu/AffiliateProgram")
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
+new file mode 100644
+index 00000000..87e7ee22
+--- /dev/null
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
+@@ -0,0 +1,95 @@
++import Foundation
++
++// Nullgram: "Info Display" options.
++// Stored in UserDefaults and toggled in Settings > Nullgram > Info Display.
++let nullgramShowUserIdKey = "nullgram.infoDisplay.showUserId"
++let nullgramShowRegistrationDateKey = "nullgram.infoDisplay.showRegistrationDate"
++
++func nullgramInfoDisplayEnabled(_ key: String) -> Bool {
++    let defaults = UserDefaults.standard
++    if defaults.object(forKey: key) == nil {
++        return true
++    }
++    return defaults.bool(forKey: key)
++}
++
++// Known (user ID, unix time of account creation) points, from the open-source GetIDs bot
++// (github.com/wjclub/telegram-bot-getids). Telegram gives out user IDs in increasing order,
++// so the creation date of any account can be estimated between the two nearest points.
++private let nullgramRegistrationDatePoints: [(Int64, Double)] = [
++    (2768409, 1383264000),
++    (7679610, 1388448000),
++    (11538514, 1391212000),
++    (15835244, 1392940000),
++    (23646077, 1393459000),
++    (38015510, 1393632000),
++    (44634663, 1399334000),
++    (46145305, 1400198000),
++    (54845238, 1411257000),
++    (63263518, 1414454000),
++    (101260938, 1425600000),
++    (101323197, 1426204000),
++    (103151531, 1433376000),
++    (103258382, 1433376000),
++    (109393468, 1439078000),
++    (111220210, 1439078000),
++    (112594714, 1439683000),
++    (116812045, 1439683000),
++    (122600695, 1439683000),
++    (124872445, 1439856000),
++    (125828524, 1444003000),
++    (130029930, 1444003000),
++    (133909606, 1444176000),
++    (143445125, 1448928000),
++    (148670295, 1452211000),
++    (152079341, 1453420000),
++    (157242073, 1453420000),
++    (171295414, 1457481000),
++    (181783990, 1460246000),
++    (222021233, 1465344000),
++    (225034354, 1466208000),
++    (278941742, 1473465000),
++    (285253072, 1476835000),
++    (294851037, 1479600000),
++    (297621225, 1481846000),
++    (328594461, 1482969000),
++    (337808429, 1487707000),
++    (341546272, 1487782000),
++    (352940995, 1487894000),
++    (369669043, 1490918000),
++    (400169472, 1501459000),
++    (805158066, 1563208000),
++    (1974255900, 1634000000),
++    (5795034000, 1662076800),
++    (6227468000, 1679270400),
++    (7583599300, 1739664000),
++    (7947063900, 1754092800),
++    (8235679900, 1758758400)
++]
++
++func nullgramEstimatedRegistrationDate(userId: Int64) -> String {
++    let points = nullgramRegistrationDatePoints
++    guard let first = points.first, let last = points.last else {
++        return "Unknown"
++    }
++    let formatter = DateFormatter()
++    formatter.setLocalizedDateFormatFromTemplate("MMMyyyy")
++    func format(_ timestamp: Double) -> String {
++        return formatter.string(from: Date(timeIntervalSince1970: timestamp))
++    }
++    if userId <= first.0 {
++        return "≈ \(format(first.1)) or earlier"
++    }
++    if userId >= last.0 {
++        return "≈ \(format(last.1)) or later"
++    }
++    for i in 1 ..< points.count {
++        let (upperId, upperTime) = points[i]
++        if userId <= upperId {
++            let (lowerId, lowerTime) = points[i - 1]
++            let fraction = Double(userId - lowerId) / Double(max(1, upperId - lowerId))
++            return "≈ \(format(lowerTime + (upperTime - lowerTime) * fraction))"
++        }
++    }
++    return "≈ \(format(last.1))"
++}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index fbb59175..f0abe778 100644
+index fbb59175..1a8e8912 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 @@ -532,6 +532,7 @@ private enum PeerInfoSettingsSection {
@@ -5649,7 +6626,32 @@ index fbb59175..f0abe778 100644
          if !settings.proxySettings.servers.isEmpty {
              let proxyType: String
              if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
-@@ -10445,6 +10452,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -1448,6 +1455,24 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+                     currentPeerInfoSection = .peerInfoTrailing
+                 }
+                 
++                // Nullgram: Info Display rows (user ID, estimated account creation date)
++                if nullgramInfoDisplayEnabled(nullgramShowUserIdKey) {
++                    let nullgramUserIdText = "\(user.id.id._internalGetInt64Value())"
++                    items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9001, label: "ID", text: nullgramUserIdText, textColor: .primary, action: { _, _ in
++                        UIPasteboard.general.string = nullgramUserIdText
++                        if let controller = interaction.getController() {
++                            controller.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: "ID copied to clipboard"), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
++                        }
++                    }, requestLayout: { animated in
++                        interaction.requestLayout(animated)
++                    }))
++                }
++                if nullgramInfoDisplayEnabled(nullgramShowRegistrationDateKey) {
++                    items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9002, label: "Account created", text: nullgramEstimatedRegistrationDate(userId: user.id.id._internalGetInt64Value()), textColor: .primary, action: nil, requestLayout: { animated in
++                        interaction.requestLayout(animated)
++                    }))
++                }
++                
+                 if let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
+                 } else {
+                     if let starRefProgram = cachedData.starRefProgram, starRefProgram.endDate == nil {
+@@ -10445,6 +10470,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              if let starsContext = self.controller?.starsContext {
                  push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: starsContext))
              }
@@ -5901,3 +6903,17 @@ index 6aa23853..560596f0 100644
              if #available(iOS 10, *) {
                  INPreferences.requestSiriAuthorization { status in
                      if case .authorized = status {
+diff --git a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift b/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
+index e62f227e..c12ac1ba 100644
+--- a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
++++ b/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
+@@ -653,7 +653,8 @@ public struct PresentationThemeSettings: Codable {
+     }
+     
+     public static var defaultSettings: PresentationThemeSettings {
+-        return PresentationThemeSettings(theme: .builtin(.dayClassic), themePreferredBaseTheme: [:], themeSpecificAccentColors: [:], themeSpecificChatWallpapers: [:], useSystemFont: true, fontSize: .regular, listsFontSize: .regular, chatBubbleSettings: .default, automaticThemeSwitchSetting: AutomaticThemeSwitchSetting(force: false, trigger: .system, theme: .builtin(.night)), largeEmoji: true, reduceMotion: false)
++        // Nullgram: black and white by default (night theme with white accent)
++        return PresentationThemeSettings(theme: .builtin(.night), themePreferredBaseTheme: [:], themeSpecificAccentColors: [PresentationThemeReference.builtin(.night).index: PresentationThemeAccentColor(baseColor: .white)], themeSpecificChatWallpapers: [:], useSystemFont: true, fontSize: .regular, listsFontSize: .regular, chatBubbleSettings: .default, automaticThemeSwitchSetting: AutomaticThemeSwitchSetting(force: false, trigger: .system, theme: .builtin(.night)), largeEmoji: true, reduceMotion: false)
+     }
+     
+     public init(theme: PresentationThemeReference, themePreferredBaseTheme: [Int64: TelegramBaseTheme], themeSpecificAccentColors: [Int64: PresentationThemeAccentColor], themeSpecificChatWallpapers: [Int64: TelegramWallpaper], useSystemFont: Bool, fontSize: PresentationFontSize, listsFontSize: PresentationFontSize, chatBubbleSettings: PresentationChatBubbleSettings, automaticThemeSwitchSetting: AutomaticThemeSwitchSetting, largeEmoji: Bool, reduceMotion: Bool) {
