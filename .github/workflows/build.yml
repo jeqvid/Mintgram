@@ -1,0 +1,116 @@
+name: Build Nullgram IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+concurrency:
+  group: nullgram-build
+  cancel-in-progress: true
+
+env:
+  TELEGRAM_TAG: release-12.6   # Telegram for iOS 12.6
+
+jobs:
+  build:
+    # Telegram 12.6 needs Xcode 26.2 / macOS 26 (see versions.json in the source)
+    runs-on: macos-26
+    timeout-minutes: 360
+
+    steps:
+      - name: Check API credentials
+        env:
+          API_ID: ${{ secrets.NULLGRAM_API_ID }}
+          API_HASH: ${{ secrets.NULLGRAM_API_HASH }}
+        run: |
+          if [ -z "$API_ID" ] || [ -z "$API_HASH" ]; then
+            echo "::error::Add NULLGRAM_API_ID and NULLGRAM_API_HASH repository secrets (get them at https://my.telegram.org/apps)"
+            exit 1
+          fi
+
+      - name: Checkout Nullgram files
+        uses: actions/checkout@v4
+        with:
+          path: nullgram
+
+      - name: Checkout Telegram-iOS 12.6 source
+        run: |
+          set -e
+          sudo mkdir -p /Users/Shared
+          sudo chown "$(whoami)" /Users/Shared
+          # Source paths end up in the binary, so use the same stable path as Telegram's own CI
+          git clone --branch "$TELEGRAM_TAG" --recursive -j8 \
+            https://github.com/TelegramMessenger/Telegram-iOS.git /Users/Shared/telegram-ios
+          cd /Users/Shared/telegram-ios
+          echo "Telegram app version: $(python3 -c 'import json;print(json.load(open("versions.json"))["app"])')"
+
+      - name: Apply Nullgram patch
+        run: |
+          cd /Users/Shared/telegram-ios
+          git apply --whitespace=nowarn "$GITHUB_WORKSPACE/nullgram/nullgram.patch"
+          git status --short
+
+      - name: Select Xcode
+        run: |
+          XCODE_VERSION=$(python3 -c 'import json;print(json.load(open("/Users/Shared/telegram-ios/versions.json"))["xcode"])')
+          echo "Telegram wants Xcode $XCODE_VERSION"
+          ls -d /Applications/Xcode*.app
+          if [ -d "/Applications/Xcode_$XCODE_VERSION.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
+          else
+            # fall back to newest Xcode 26 on the runner
+            XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+            echo "::warning::Xcode $XCODE_VERSION not found, using $XC"
+            sudo xcode-select -s "$XC/Contents/Developer"
+            echo "OVERRIDE_XCODE=--overrideXcodeVersion" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+
+      - name: Write build configuration
+        env:
+          API_ID: ${{ secrets.NULLGRAM_API_ID }}
+          API_HASH: ${{ secrets.NULLGRAM_API_HASH }}
+        run: |
+          cd /Users/Shared/telegram-ios
+          # Same as Telegram's appstore config (so the bundled fake signing profiles match),
+          # but with your own API credentials.
+          python3 - <<'EOF'
+          import json, os
+          p = "build-system/appstore-configuration.json"
+          c = json.load(open(p))
+          c["api_id"] = os.environ["API_ID"].strip()
+          c["api_hash"] = os.environ["API_HASH"].strip()
+          json.dump(c, open("build-system/nullgram-configuration.json", "w"), indent=2)
+          EOF
+
+      - name: Build
+        run: |
+          set -x
+          cd /Users/Shared/telegram-ios
+          BUILD_NUMBER=$(( $(git rev-list --count HEAD 2>/dev/null || echo 1) + $(cat build_number_offset) ))
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py \
+            --bazelUserRoot="/private/var/tmp/_bazel_containerhost" \
+            $OVERRIDE_XCODE \
+            build \
+            --configurationPath=build-system/nullgram-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber="$BUILD_NUMBER"
+
+      - name: Collect IPA
+        run: |
+          cd /Users/Shared/telegram-ios
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
+            cp "$f" "$GITHUB_WORKSPACE/out/Nullgram.ipa"
+          done
+          ls -lh "$GITHUB_WORKSPACE/out"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nullgram-12.6
+          path: out/Nullgram.ipa
+          retention-days: 30

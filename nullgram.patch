@@ -1,0 +1,269 @@
+diff --git a/Telegram/BUILD b/Telegram/BUILD
+index a1cf7d95..8a98441d 100644
+--- a/Telegram/BUILD
++++ b/Telegram/BUILD
+@@ -612,7 +612,7 @@ plist_fragment(
+     template =
+     """
+     <key>CFBundleDisplayName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     """
+ )
+ 
+@@ -945,7 +945,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.Share</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1037,7 +1037,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.NotificationContent</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1144,7 +1144,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.Widget</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1257,7 +1257,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.SiriIntents</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1388,7 +1388,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.BroadcastUpload</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1482,7 +1482,7 @@ plist_fragment(
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}.NotificationService</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>XPC!</string>
+     <key>NSExtension</key>
+@@ -1551,11 +1551,11 @@ plist_fragment(
+     <key>CFBundleDevelopmentRegion</key>
+     <string>en</string>
+     <key>CFBundleDisplayName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundleIdentifier</key>
+     <string>{telegram_bundle_id}</string>
+     <key>CFBundleName</key>
+-    <string>Telegram</string>
++    <string>Nullgram</string>
+     <key>CFBundlePackageType</key>
+     <string>APPL</string>
+     <key>CFBundleSignature</key>
+diff --git a/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings b/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings
+index 174276a9..91be45eb 100644
+--- a/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings
++++ b/Telegram/Telegram-iOS/ar.lproj/InfoPlist.strings
+@@ -1,5 +1,5 @@
+ /* Localized versions of Info.plist keys */
+-"CFBundleDisplayName" = "تيليجرام";
++"CFBundleDisplayName" = "Nullgram";
+ "NSContactsUsageDescription" = "سيقوم تيليجرام برفع جهات الاتصال الخاصة بك باستمرار إلى خوادم التخزين السحابية ذات التشفير العالي لتتمكن من التواصل مع أصدقائك من خلال جميع أجهزتك.";
+ "NSLocationWhenInUseUsageDescription" = "عندما ترغب في مشاركة مكانك مع أصدقائك، تيليجرام يحتاج لصلاحيات لعرض الخريطة لهم.";
+ "NSLocationAlwaysAndWhenInUseUsageDescription" = "عندما تختار أن تشارك مكانك بشكل حي مع أصدقائك في المحادثة، يحتاج تيليجرام إلى الوصول لموقعك في الخلفية حتى بعد إغلاق تيليجرام خلال فترة المشاركة.";
+diff --git a/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings b/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
+index b692e0af..4ea00e55 100644
+--- a/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
++++ b/Telegram/Telegram-iOS/ko.lproj/InfoPlist.strings
+@@ -1,5 +1,5 @@
+ /* Localized versions of Info.plist keys */
+-"CFBundleDisplayName" = "텔레그램";
++"CFBundleDisplayName" = "Nullgram";
+ "NSContactsUsageDescription" = "Telegram will continuously upload your contacts to its heavily encrypted cloud servers to let you connect with your friends across all your devices.";
+ "NSLocationWhenInUseUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다.";
+ "NSLocationAlwaysUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다. 애플워치에 위치 전송을 위해서도 필요합니다.";
+diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
+new file mode 100644
+index 00000000..cbafcdd7
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
+@@ -0,0 +1,83 @@
++import Foundation
++import UIKit
++import Display
++import SwiftSignalKit
++import TelegramCore
++import TelegramPresentationData
++import ItemListUI
++import PresentationDataUtils
++import AccountContext
++
++// Nullgram client settings.
++// Intentionally empty for now: add new cases to NullgramSettingsEntry
++// and append them in nullgramSettingsEntries() to add options.
++
++private final class NullgramSettingsArguments {
++    init() {
++    }
++}
++
++private enum NullgramSettingsSection: Int32 {
++    case general
++}
++
++private enum NullgramSettingsEntry: ItemListNodeEntry {
++    // Placeholder so the list type compiles; it is never added to the list.
++    case info(String)
++
++    var section: ItemListSectionId {
++        switch self {
++        case .info:
++            return NullgramSettingsSection.general.rawValue
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .info:
++            return 0
++        }
++    }
++
++    static func ==(lhs: NullgramSettingsEntry, rhs: NullgramSettingsEntry) -> Bool {
++        switch lhs {
++        case let .info(lhsText):
++            if case let .info(rhsText) = rhs, lhsText == rhsText {
++                return true
++            } else {
++                return false
++            }
++        }
++    }
++
++    static func <(lhs: NullgramSettingsEntry, rhs: NullgramSettingsEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        switch self {
++        case let .info(text):
++            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
++        }
++    }
++}
++
++private func nullgramSettingsEntries(presentationData: PresentationData) -> [NullgramSettingsEntry] {
++    let entries: [NullgramSettingsEntry] = []
++    return entries
++}
++
++public func nullgramSettingsController(context: AccountContext) -> ViewController {
++    let arguments = NullgramSettingsArguments()
++
++    let signal = context.sharedContext.presentationData
++    |> deliverOnMainQueue
++    |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Nullgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: nullgramSettingsEntries(presentationData: presentationData), style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    let controller = ItemListController(context: context, state: signal)
++    return controller
++}
+diff --git a/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift b/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift
+index ddf1e274..3c7f1434 100644
+--- a/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift
++++ b/submodules/TelegramPresentationData/Sources/Resources/PresentationResourcesSettings.swift
+@@ -117,6 +117,23 @@ public struct PresentationResourcesSettings {
+     public static let powerSaving = renderSettingsIcon(name: "Item List/Icons/PowerSaving", backgroundColors: [colorOrange])
+     public static let business = renderSettingsIcon(name: "Item List/Icons/Business", backgroundColors: [UIColor(rgb: 0xA95CE3), UIColor(rgb: 0xF16B80)])
+     public static let myProfile = renderSettingsIcon(name: "Item List/Icons/Profile", backgroundColors: [colorRed])
++    // Nullgram: icon for the "Nullgram" client settings row
++    public static let nullgramClientSettings: UIImage? = generateImage(CGSize(width: 30.0, height: 30.0), rotatedContext: { size, context in
++        let bounds = CGRect(origin: CGPoint(), size: size)
++        context.clear(bounds)
++        context.addPath(UIBezierPath(roundedRect: bounds, cornerRadius: 8.0).cgPath)
++        context.setFillColor(UIColor.white.cgColor)
++        context.fillPath()
++        let inset: CGFloat = 8.0
++        let lineWidth: CGFloat = 2.4
++        context.setStrokeColor(UIColor.black.cgColor)
++        context.setLineWidth(lineWidth)
++        context.setLineCap(.round)
++        context.strokeEllipse(in: bounds.insetBy(dx: inset, dy: inset))
++        context.move(to: CGPoint(x: size.width - inset + 1.5, y: inset - 1.5))
++        context.addLine(to: CGPoint(x: inset - 1.5, y: size.height - inset + 1.5))
++        context.strokePath()
++    })
+     
+     public static let storageUsage = renderSettingsIcon(name: "Item List/Icons/Pie", backgroundColors: [colorOrange])
+     public static let dataUsage = renderSettingsIcon(name: "Item List/Icons/Stats", backgroundColors: [colorPurple])
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 256f1780..d4bbf08c 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -190,6 +190,7 @@ enum PeerInfoSettingsSection {
+     case premiumManagement
+     case stars
+     case ton
++    case nullgramSettings
+ }
+ 
+ enum PeerInfoReportType {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+index 0e64cec1..7ac9cb4e 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+@@ -296,6 +296,8 @@ extension PeerInfoScreenNode {
+             if let tonContext = self.controller?.tonContext {
+                 push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: tonContext))
+             }
++        case .nullgramSettings:
++            push(nullgramSettingsController(context: self.context))
+         }
+     }
+ 
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+index d4554dfe..4daf7c90 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+@@ -19,6 +19,7 @@ enum SettingsSection: Int, CaseIterable {
+     case phone
+     case accounts
+     case myProfile
++    case nullgram
+     case proxy
+     case apps
+     case shortcuts
+@@ -153,6 +154,11 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+             interaction.openSettings(.profile)
+         }))
+         
++        // Nullgram: client settings entry
++        items[.nullgram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: "Nullgram", icon: PresentationResourcesSettings.nullgramClientSettings, action: {
++            interaction.openSettings(.nullgramSettings)
++        }))
++        
+         if !settings.proxySettings.servers.isEmpty {
+             let proxyType: String
+             if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
