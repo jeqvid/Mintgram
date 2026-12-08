@@ -9,6 +9,9 @@ concurrency:
   group: nullgram-build
   cancel-in-progress: false
 
+permissions:
+  contents: write   # lets the build post the IPA as a GitHub Release
+
 env:
   TELEGRAM_TAG: release-11.10   # Telegram for iOS 11.10
 
@@ -191,3 +194,16 @@ jobs:
           name: Mintgram-11.10
           path: out/Mintgram.ipa
           retention-days: 30
+
+      - name: Publish IPA as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" out/Mintgram.ipa \
+            -R "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Mintgram 11.10 (build ${{ github.run_number }})" \
+            --notes "Built from commit ${{ github.sha }}. Direct download: Mintgram.ipa below. Latest build is always at https://github.com/${{ github.repository }}/releases/latest/download/Mintgram.ipa" \
+            --latest

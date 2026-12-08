@@ -1,0 +1,39 @@
+name: Publish an earlier build as a Release
+
+# Run by hand to post the IPA from an already finished build run as a GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID of the finished 'Build Mintgram IPA' run"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the IPA from that run
+        uses: actions/download-artifact@v4
+        with:
+          name: Mintgram-11.10
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+
+      - name: Publish as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ls -la out
+          TAG="run-${{ inputs.run_id }}"
+          gh release create "$TAG" out/Mintgram.ipa \
+            -R "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Mintgram 11.10 (run ${{ inputs.run_id }})" \
+            --notes "IPA from build run ${{ inputs.run_id }}. Latest build is always at https://github.com/${{ github.repository }}/releases/latest/download/Mintgram.ipa" \
+            --latest
