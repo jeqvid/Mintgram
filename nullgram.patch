@@ -29373,6 +29373,40 @@ index b692e0af..75602e79 100644
  "NSContactsUsageDescription" = "Telegram will continuously upload your contacts to its heavily encrypted cloud servers to let you connect with your friends across all your devices.";
  "NSLocationWhenInUseUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다.";
  "NSLocationAlwaysUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다. 애플워치에 위치 전송을 위해서도 필요합니다.";
+diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
+index fe88c71c..66a6b8b5 100644
+--- a/submodules/ChatListUI/Sources/ChatListController.swift
++++ b/submodules/ChatListUI/Sources/ChatListController.swift
+@@ -2108,6 +2108,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+                 self.storiesReady.set(.single(true))
+             } else {
+                 self.storySubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: self.location == .chatList(groupId: .archive))
++                |> map { subscriptions -> EngineStorySubscriptions in
++                    // Mintgram: hide stories above the chat list
++                    if NullgramFeature.hideChatListStories.isEnabled {
++                        return EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil)
++                    }
++                    return subscriptions
++                }
+                 |> deliverOnMainQueue).startStrict(next: { [weak self] rawStorySubscriptions in
+                     guard let self else {
+                         return
+@@ -2168,7 +2175,14 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController
+                 
+                 if case .chatList(.root) = self.location {
+                     self.storyArchiveSubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: true)
+-                    |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
++                    |> map { subscriptions -> EngineStorySubscriptions in
++                    // Mintgram: hide stories above the chat list
++                    if NullgramFeature.hideChatListStories.isEnabled {
++                        return EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil)
++                    }
++                    return subscriptions
++                }
++                |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
+                         guard let self else {
+                             return
+                         }
 diff --git a/submodules/RMIntro/Sources/core/animations.c b/submodules/RMIntro/Sources/core/animations.c
 index 6dc53f1c..3d141513 100644
 --- a/submodules/RMIntro/Sources/core/animations.c
@@ -29846,10 +29880,10 @@ GBmN)ZSlrM6
 
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..a6abca7a
+index 00000000..7eb97874
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,841 @@
+@@ -0,0 +1,989 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -29866,6 +29900,7 @@ index 00000000..a6abca7a
 +// Same keys as PeerInfoScreen/Sources/NullgramInfoDisplay.swift (separate module, so they are repeated here).
 +private let nullgramShowUserIdKey = "nullgram.infoDisplay.showUserId"
 +private let nullgramShowRegistrationDateKey = "nullgram.infoDisplay.showRegistrationDate"
++private let nullgramShowDataCenterKey = "nullgram.infoDisplay.showDataCenter"
 +
 +private func nullgramInfoDisplayEnabled(_ key: String) -> Bool {
 +    let defaults = UserDefaults.standard
@@ -29880,15 +29915,6 @@ index 00000000..a6abca7a
 +    let version = (info?["CFBundleShortVersionString"] as? String) ?? "?"
 +    let build = (info?["CFBundleVersion"] as? String) ?? "?"
 +    return "\(version) (\(build))"
-+}
-+
-+private func nullgramRowIcon(_ systemName: String, color: UIColor) -> UIImage? {
-+    if #available(iOS 13.0, *) {
-+        let configuration = UIImage.SymbolConfiguration(pointSize: 19.0, weight: .regular)
-+        return UIImage(systemName: systemName, withConfiguration: configuration)?.withTintColor(color, renderingMode: .alwaysOriginal)
-+    } else {
-+        return nil
-+    }
 +}
 +
 +private func nullgramLogoImage(color: UIColor, size: CGFloat) -> UIImage? {
@@ -30022,7 +30048,43 @@ index 00000000..a6abca7a
 +    }
 +}
 +
-+// MARK: - Main Nullgram screen
++// MARK: - Main Mintgram screen
++
++private let nullgramBrandGreen = UIColor(red: 48.0 / 255.0, green: 209.0 / 255.0, blue: 88.0 / 255.0, alpha: 1.0)
++
++// iOS Settings style tile: green rounded square with a white symbol, so every row looks the same.
++private func nullgramTileIcon(_ systemName: String) -> UIImage? {
++    guard #available(iOS 13.0, *) else {
++        return nil
++    }
++    let configuration = UIImage.SymbolConfiguration(pointSize: 15.0, weight: .semibold)
++    guard let symbol = UIImage(systemName: systemName, withConfiguration: configuration)?.withTintColor(.white, renderingMode: .alwaysOriginal) else {
++        return nil
++    }
++    return generateImage(CGSize(width: 29.0, height: 29.0), rotatedContext: { size, context in
++        let bounds = CGRect(origin: CGPoint(), size: size)
++        context.clear(bounds)
++        context.addPath(UIBezierPath(roundedRect: bounds, cornerRadius: 7.0).cgPath)
++        context.setFillColor(nullgramBrandGreen.cgColor)
++        context.fillPath()
++        UIGraphicsPushContext(context)
++        let symbolSize = symbol.size
++        symbol.draw(in: CGRect(origin: CGPoint(x: floor((size.width - symbolSize.width) / 2.0), y: floor((size.height - symbolSize.height) / 2.0)), size: symbolSize))
++        UIGraphicsPopContext()
++    })
++}
++
++private func nullgramGhostSummary() -> String {
++    let ghostFeatures: [NullgramFeature] = [.ghostNoReadReceipts, .ghostHideTyping, .ghostHideRecording, .ghostHideUploading, .ghostHideStoryViews, .ghostStayOffline]
++    let count = ghostFeatures.filter { $0.isEnabled }.count
++    if count == 0 {
++        return "Off"
++    } else if count == ghostFeatures.count {
++        return "On"
++    } else {
++        return "\(count) of \(ghostFeatures.count) on"
++    }
++}
 +
 +private final class NullgramSettingsArguments {
 +    let openAbout: () -> Void
@@ -30030,38 +30092,47 @@ index 00000000..a6abca7a
 +    let openGhostMode: () -> Void
 +    let openMessages: () -> Void
 +    let openChats: () -> Void
++    let resetSettings: () -> Void
 +
-+    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void) {
++    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void, resetSettings: @escaping () -> Void) {
 +        self.openAbout = openAbout
 +        self.openInfoDisplay = openInfoDisplay
 +        self.openGhostMode = openGhostMode
 +        self.openMessages = openMessages
 +        self.openChats = openChats
++        self.resetSettings = resetSettings
 +    }
 +}
 +
 +private enum NullgramSettingsSection: Int32 {
 +    case header
-+    case about
-+    case features
++    case privacy
++    case chats
++    case app
 +}
 +
 +private enum NullgramSettingsEntry: ItemListNodeEntry {
 +    case header(PresentationTheme, String)
-+    case about(PresentationTheme)
-+    case infoDisplay(PresentationTheme)
-+    case ghostMode(PresentationTheme)
-+    case messages(PresentationTheme)
-+    case chats(PresentationTheme)
++    case privacyHeader
++    case ghostMode(String)
++    case infoDisplay
++    case chatsHeader
++    case messages
++    case chats
++    case appHeader
++    case about
++    case reset
 +
 +    var section: ItemListSectionId {
 +        switch self {
 +        case .header:
 +            return NullgramSettingsSection.header.rawValue
-+        case .about:
-+            return NullgramSettingsSection.about.rawValue
-+        case .infoDisplay, .ghostMode, .messages, .chats:
-+            return NullgramSettingsSection.features.rawValue
++        case .privacyHeader, .ghostMode, .infoDisplay:
++            return NullgramSettingsSection.privacy.rawValue
++        case .chatsHeader, .messages, .chats:
++            return NullgramSettingsSection.chats.rawValue
++        case .appHeader, .about, .reset:
++            return NullgramSettingsSection.app.rawValue
 +        }
 +    }
 +
@@ -30069,16 +30140,24 @@ index 00000000..a6abca7a
 +        switch self {
 +        case .header:
 +            return 0
-+        case .about:
++        case .privacyHeader:
 +            return 1
-+        case .infoDisplay:
-+            return 2
 +        case .ghostMode:
++            return 2
++        case .infoDisplay:
 +            return 3
-+        case .messages:
++        case .chatsHeader:
 +            return 4
-+        case .chats:
++        case .messages:
 +            return 5
++        case .chats:
++            return 6
++        case .appHeader:
++            return 7
++        case .about:
++            return 8
++        case .reset:
++            return 9
 +        }
 +    }
 +
@@ -30090,36 +30169,14 @@ index 00000000..a6abca7a
 +            } else {
 +                return false
 +            }
-+        case let .about(lhsTheme):
-+            if case let .about(rhsTheme) = rhs, lhsTheme === rhsTheme {
++        case let .ghostMode(value):
++            if case .ghostMode(value) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .infoDisplay(lhsTheme):
-+            if case let .infoDisplay(rhsTheme) = rhs, lhsTheme === rhsTheme {
-+                return true
-+            } else {
-+                return false
-+            }
-+        case let .ghostMode(lhsTheme):
-+            if case let .ghostMode(rhsTheme) = rhs, lhsTheme === rhsTheme {
-+                return true
-+            } else {
-+                return false
-+            }
-+        case let .messages(lhsTheme):
-+            if case let .messages(rhsTheme) = rhs, lhsTheme === rhsTheme {
-+                return true
-+            } else {
-+                return false
-+            }
-+        case let .chats(lhsTheme):
-+            if case let .chats(rhsTheme) = rhs, lhsTheme === rhsTheme {
-+                return true
-+            } else {
-+                return false
-+            }
++        default:
++            return lhs.stableId == rhs.stableId
 +        }
 +    }
 +
@@ -30132,25 +30189,35 @@ index 00000000..a6abca7a
 +        switch self {
 +        case let .header(theme, version):
 +            return NullgramHeaderItem(theme: theme, title: "Mintgram", subtitle: version, sectionId: self.section)
-+        case let .about(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("person.fill", color: theme.list.itemPrimaryTextColor), title: "About Mintgram", label: "Version, Telegram base, source code", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
-+                arguments.openAbout()
-+            })
-+        case let .infoDisplay(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("info.circle.fill", color: theme.list.itemPrimaryTextColor), title: "Info Display", label: "User ID, account creation date", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
-+                arguments.openInfoDisplay()
-+            })
-+        case let .ghostMode(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("eye.slash.fill", color: theme.list.itemPrimaryTextColor), title: "Ghost Mode", label: "Read receipts, typing, online status", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++        case .privacyHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "PRIVACY", sectionId: self.section)
++        case let .ghostMode(summary):
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("eye.slash.fill"), title: "Ghost Mode", label: summary, sectionId: self.section, style: .blocks, action: {
 +                arguments.openGhostMode()
 +            })
-+        case let .messages(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("bubble.left.fill", color: theme.list.itemPrimaryTextColor), title: "Messages", label: "Deleted, edited, sponsored, opacity", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++        case .infoDisplay:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("person.crop.square.fill"), title: "Profile Info", label: "", sectionId: self.section, style: .blocks, action: {
++                arguments.openInfoDisplay()
++            })
++        case .chatsHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "CHATS", sectionId: self.section)
++        case .messages:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("trash.fill"), title: "Deleted & Edited", label: "", sectionId: self.section, style: .blocks, action: {
 +                arguments.openMessages()
 +            })
-+        case let .chats(theme):
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramRowIcon("text.bubble.fill", color: theme.list.itemPrimaryTextColor), title: "Chats", label: "Spoilers, calls, Return key, voice messages", labelStyle: .detailText, sectionId: self.section, style: .blocks, action: {
++        case .chats:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("bubble.left.and.bubble.right.fill"), title: "Chats & Calls", label: "", sectionId: self.section, style: .blocks, action: {
 +                arguments.openChats()
++            })
++        case .appHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "MINTGRAM", sectionId: self.section)
++        case .about:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("info.circle.fill"), title: "About", label: "", sectionId: self.section, style: .blocks, action: {
++                arguments.openAbout()
++            })
++        case .reset:
++            return ItemListActionItem(presentationData: presentationData, title: "Reset Mintgram Settings", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
++                arguments.resetSettings()
 +            })
 +        }
 +    }
@@ -30159,44 +30226,76 @@ index 00000000..a6abca7a
 +private func nullgramSettingsEntries(presentationData: PresentationData) -> [NullgramSettingsEntry] {
 +    return [
 +        .header(presentationData.theme, nullgramVersionString()),
-+        .about(presentationData.theme),
-+        .infoDisplay(presentationData.theme),
-+        .ghostMode(presentationData.theme),
-+        .messages(presentationData.theme),
-+        .chats(presentationData.theme)
++        .privacyHeader,
++        .ghostMode(nullgramGhostSummary()),
++        .infoDisplay,
++        .chatsHeader,
++        .messages,
++        .chats,
++        .appHeader,
++        .about,
++        .reset
 +    ]
 +}
 +
 +public func nullgramSettingsController(context: AccountContext) -> ViewController {
 +    var pushControllerImpl: ((ViewController) -> Void)?
++    var presentControllerImpl: ((ViewController) -> Void)?
++
++    // Lets the main screen refresh its labels (like the Ghost Mode summary) after a sub-screen changes something.
++    let refresh = ValuePromise<Int>(0, ignoreRepeated: false)
++    var refreshCounter = 0
++    let refreshMain: () -> Void = {
++        refreshCounter += 1
++        refresh.set(refreshCounter)
++    }
 +
 +    let arguments = NullgramSettingsArguments(openAbout: {
 +        pushControllerImpl?(nullgramAboutController(context: context))
 +    }, openInfoDisplay: {
 +        pushControllerImpl?(nullgramInfoDisplayController(context: context))
 +    }, openGhostMode: {
-+        pushControllerImpl?(nullgramToggleController(context: context, title: "Ghost Mode", header: "PRIVACY", rows: [
-+            ("Don't Send Read Receipts", .ghostNoReadReceipts),
-+            ("Hide Typing", .ghostHideTyping),
-+            ("Hide Recording Voice & Video", .ghostHideRecording),
-+            ("Hide Sending Files", .ghostHideUploading),
-+            ("Don't Reveal Story Views", .ghostHideStoryViews),
-+            ("Stay Offline", .ghostStayOffline)
-+        ], footer: "Read receipts: chats are marked read only on this phone, others keep seeing your messages as unread. Typing, recording and sending files: nobody sees those statuses. Story views: you won't appear in story viewer lists. Offline: you appear offline even while using the app."))
++        pushControllerImpl?(nullgramToggleController(context: context, title: "Ghost Mode", masterTitle: "Ghost Mode", sections: [
++            NullgramToggleSection(header: "WHAT OTHERS DON'T SEE", rows: [
++                ("Don't Send Read Receipts", .ghostNoReadReceipts),
++                ("Hide Typing", .ghostHideTyping),
++                ("Hide Recording Voice & Video", .ghostHideRecording),
++                ("Hide Sending Files", .ghostHideUploading),
++                ("Don't Reveal Story Views", .ghostHideStoryViews),
++                ("Stay Offline", .ghostStayOffline)
++            ], footer: "Read receipts: chats are marked read only on this phone, others keep seeing your messages as unread. Typing, recording and sending files: nobody sees those statuses. Story views: you won't appear in story viewer lists. Offline: you appear offline even while using the app.")
++        ], changed: refreshMain))
 +    }, openMessages: {
 +        pushControllerImpl?(nullgramMessagesController(context: context))
 +    }, openChats: {
-+        pushControllerImpl?(nullgramToggleController(context: context, title: "Chats", header: "CHATS", rows: [
-+            ("Reveal Spoilers", .revealSpoilers),
-+            ("Warn Before a Call", .warnBeforeCall),
-+            ("Send with the Return Key", .sendWithReturn),
-+            ("Don't Play the Next Voice Message", .noVoiceAutoplay)
-+        ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Warn Before a Call asks before calling, so you don't call by accident. Return Key sends the message instead of adding a new line. Voice messages stop after one instead of playing the next."))
++        pushControllerImpl?(nullgramToggleController(context: context, title: "Chats & Calls", masterTitle: nil, sections: [
++            NullgramToggleSection(header: "CHATS", rows: [
++                ("Reveal Spoilers", .revealSpoilers),
++                ("Send with the Return Key", .sendWithReturn),
++                ("Hide Stories in Chat List", .hideChatListStories)
++            ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Return Key sends the message instead of adding a new line. Hide Stories removes the story circles above your chats."),
++            NullgramToggleSection(header: "CALLS", rows: [
++                ("Warn Before a Call", .warnBeforeCall),
++                ("Skip Call Rating", .hideCallRating)
++            ], footer: "Warn Before a Call asks before calling, so you don't call by accident. Skip Call Rating stops the \"rate this call\" pop-up after calls."),
++            NullgramToggleSection(header: "MEDIA", rows: [
++                ("Don't Play the Next Voice Message", .noVoiceAutoplay)
++            ], footer: "Voice messages stop after one instead of playing the next.")
++        ], changed: refreshMain))
++    }, resetSettings: {
++        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++        presentControllerImpl?(textAlertController(context: context, title: "Reset Mintgram Settings?", text: "All Mintgram switches go back to their defaults. Saved deleted messages and edit history are kept.", actions: [
++            TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
++            TextAlertAction(type: .destructiveAction, title: "Reset", action: {
++                nullgramResetSettings()
++                refreshMain()
++            })
++        ]))
 +    })
 +
-+    let signal = context.sharedContext.presentationData
++    let signal = combineLatest(context.sharedContext.presentationData, refresh.get())
 +    |> deliverOnMainQueue
-+    |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
 +        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(""), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: nullgramSettingsEntries(presentationData: presentationData), style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
@@ -30206,7 +30305,20 @@ index 00000000..a6abca7a
 +    pushControllerImpl = { [weak controller] c in
 +        (controller?.navigationController as? NavigationController)?.pushViewController(c)
 +    }
++    presentControllerImpl = { [weak controller] c in
++        controller?.present(c, in: .window(.root))
++    }
 +    return controller
++}
++
++/// Clears every Mintgram switch so it falls back to its default. Theme migration flags are kept.
++private func nullgramResetSettings() {
++    for feature in NullgramFeature.allCases {
++        UserDefaults.standard.removeObject(forKey: feature.rawValue)
++    }
++    for key in [nullgramShowUserIdKey, nullgramShowRegistrationDateKey, nullgramShowDataCenterKey, nullgramDeletedOpacityKey] {
++        UserDefaults.standard.removeObject(forKey: key)
++    }
 +}
 +
 +// MARK: - About Nullgram
@@ -30311,7 +30423,7 @@ index 00000000..a6abca7a
 +            .source,
 +            .footer
 +        ]
-+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("About Mintgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("About"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
@@ -30333,11 +30445,12 @@ index 00000000..a6abca7a
 +    case header
 +    case userId(Bool)
 +    case registrationDate(Bool)
++    case dataCenter(Bool)
 +    case footer
 +
 +    var section: ItemListSectionId {
 +        switch self {
-+        case .header, .userId, .registrationDate, .footer:
++        case .header, .userId, .registrationDate, .dataCenter, .footer:
 +            return 0
 +        }
 +    }
@@ -30350,8 +30463,10 @@ index 00000000..a6abca7a
 +            return 1
 +        case .registrationDate:
 +            return 2
-+        case .footer:
++        case .dataCenter:
 +            return 3
++        case .footer:
++            return 4
 +        }
 +    }
 +
@@ -30371,6 +30486,12 @@ index 00000000..a6abca7a
 +            }
 +        case let .registrationDate(value):
 +            if case .registrationDate(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .dataCenter(value):
++            if case .dataCenter(value) = rhs {
 +                return true
 +            } else {
 +                return false
@@ -30401,8 +30522,12 @@ index 00000000..a6abca7a
 +            return ItemListSwitchItem(presentationData: presentationData, title: "Account Creation Date", value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
 +                arguments.toggle(nullgramShowRegistrationDateKey, updatedValue)
 +            })
++        case let .dataCenter(value):
++            return ItemListSwitchItem(presentationData: presentationData, title: "Data Center", value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(nullgramShowDataCenterKey, updatedValue)
++            })
 +        case .footer:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Tap the ID on a profile to copy it. The creation date is estimated from the user ID, so it can be off by a few months."), sectionId: self.section)
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Tap the ID on a profile to copy it. The creation date is estimated from the user ID, so it can be off by a few months. The data center is where the account is stored (DC1–DC5); it shows only for people with a profile photo."), sectionId: self.section)
 +        }
 +    }
 +}
@@ -30424,9 +30549,10 @@ index 00000000..a6abca7a
 +            .header,
 +            .userId(nullgramInfoDisplayEnabled(nullgramShowUserIdKey)),
 +            .registrationDate(nullgramInfoDisplayEnabled(nullgramShowRegistrationDateKey)),
++            .dataCenter(nullgramInfoDisplayEnabled(nullgramShowDataCenterKey)),
 +            .footer
 +        ]
-+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Info Display"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Profile Info"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
@@ -30434,52 +30560,86 @@ index 00000000..a6abca7a
 +    return ItemListController(context: context, state: signal)
 +}
 +
-+// MARK: - Generic switch screen (Ghost Mode, Messages)
++// MARK: - Generic switch screen (Ghost Mode, Chats & Calls)
++
++private struct NullgramToggleSection {
++    let header: String
++    let rows: [(String, NullgramFeature)]
++    let footer: String
++}
 +
 +private final class NullgramToggleArguments {
 +    let toggle: (NullgramFeature, Bool) -> Void
++    let toggleAll: (Bool) -> Void
 +
-+    init(toggle: @escaping (NullgramFeature, Bool) -> Void) {
++    init(toggle: @escaping (NullgramFeature, Bool) -> Void, toggleAll: @escaping (Bool) -> Void) {
 +        self.toggle = toggle
++        self.toggleAll = toggleAll
 +    }
 +}
 +
 +private enum NullgramToggleEntry: ItemListNodeEntry {
-+    case header(String)
-+    case toggle(Int32, String, NullgramFeature, Bool)
-+    case footer(String)
++    case master(String, Bool)
++    case masterFooter
++    case header(Int32, String)
++    case toggle(Int32, Int32, String, NullgramFeature, Bool)
++    case footer(Int32, String)
 +
++    // Section 0 holds the optional master switch, sections 1... the groups of switches.
 +    var section: ItemListSectionId {
-+        return 0
++        switch self {
++        case .master, .masterFooter:
++            return 0
++        case let .header(section, _), let .footer(section, _):
++            return 1 + section
++        case let .toggle(section, _, _, _, _):
++            return 1 + section
++        }
 +    }
 +
 +    var stableId: Int32 {
 +        switch self {
-+        case .header:
++        case .master:
 +            return 0
-+        case let .toggle(index, _, _, _):
-+            return 1 + index
-+        case .footer:
-+            return 1000
++        case .masterFooter:
++            return 1
++        case let .header(section, _):
++            return 1000 * (1 + section)
++        case let .toggle(section, index, _, _, _):
++            return 1000 * (1 + section) + 1 + index
++        case let .footer(section, _):
++            return 1000 * (1 + section) + 999
 +        }
 +    }
 +
 +    static func ==(lhs: NullgramToggleEntry, rhs: NullgramToggleEntry) -> Bool {
 +        switch lhs {
-+        case let .header(text):
-+            if case .header(text) = rhs {
++        case let .master(title, value):
++            if case .master(title, value) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .toggle(index, title, feature, value):
-+            if case let .toggle(rhsIndex, rhsTitle, rhsFeature, rhsValue) = rhs, index == rhsIndex, title == rhsTitle, feature == rhsFeature, value == rhsValue {
++        case .masterFooter:
++            if case .masterFooter = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .footer(text):
-+            if case .footer(text) = rhs {
++        case let .header(section, text):
++            if case .header(section, text) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .toggle(section, index, title, feature, value):
++            if case let .toggle(rhsSection, rhsIndex, rhsTitle, rhsFeature, rhsValue) = rhs, section == rhsSection, index == rhsIndex, title == rhsTitle, feature == rhsFeature, value == rhsValue {
++                return true
++            } else {
++                return false
++            }
++        case let .footer(section, text):
++            if case .footer(section, text) = rhs {
 +                return true
 +            } else {
 +                return false
@@ -30494,36 +30654,58 @@ index 00000000..a6abca7a
 +    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
 +        let arguments = arguments as! NullgramToggleArguments
 +        switch self {
-+        case let .header(text):
++        case let .master(title, value):
++            return ItemListSwitchItem(presentationData: presentationData, title: title, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggleAll(updatedValue)
++            })
++        case .masterFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Turns every option below on or off at once."), sectionId: self.section)
++        case let .header(_, text):
 +            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
-+        case let .toggle(_, title, feature, value):
++        case let .toggle(_, _, title, feature, value):
 +            return ItemListSwitchItem(presentationData: presentationData, title: title, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
 +                arguments.toggle(feature, updatedValue)
 +            })
-+        case let .footer(text):
++        case let .footer(_, text):
 +            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
 +        }
 +    }
 +}
 +
-+private func nullgramToggleController(context: AccountContext, title: String, header: String, rows: [(String, NullgramFeature)], footer: String) -> ViewController {
++private func nullgramToggleController(context: AccountContext, title: String, masterTitle: String?, sections: [NullgramToggleSection], changed: @escaping () -> Void) -> ViewController {
 +    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
 +    var counter = 0
++    let allFeatures = sections.flatMap { $0.rows.map { $0.1 } }
 +
 +    let arguments = NullgramToggleArguments(toggle: { feature, value in
 +        feature.setEnabled(value)
 +        counter += 1
 +        updated.set(counter)
++        changed()
++    }, toggleAll: { value in
++        for feature in allFeatures {
++            feature.setEnabled(value)
++        }
++        counter += 1
++        updated.set(counter)
++        changed()
 +    })
 +
 +    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
 +    |> deliverOnMainQueue
 +    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
-+        var entries: [NullgramToggleEntry] = [.header(header)]
-+        for (index, row) in rows.enumerated() {
-+            entries.append(.toggle(Int32(index), row.0, row.1, row.1.isEnabled))
++        var entries: [NullgramToggleEntry] = []
++        if let masterTitle = masterTitle {
++            entries.append(.master(masterTitle, allFeatures.allSatisfy { $0.isEnabled }))
++            entries.append(.masterFooter)
 +        }
-+        entries.append(.footer(footer))
++        for (sectionIndex, section) in sections.enumerated() {
++            entries.append(.header(Int32(sectionIndex), section.header))
++            for (index, row) in section.rows.enumerated() {
++                entries.append(.toggle(Int32(sectionIndex), Int32(index), row.0, row.1, row.1.isEnabled))
++            }
++            entries.append(.footer(Int32(sectionIndex), section.footer))
++        }
 +        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
@@ -30684,19 +30866,34 @@ index 00000000..a6abca7a
 +        entries.append(.opacityHeader(currentPercent))
 +        entries.append(.opacitySlider(currentPercent))
 +        entries.append(.opacityFooter)
-+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Messages"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Deleted & Edited"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
 +
 +    return ItemListController(context: context, state: signal)
 +}
+diff --git a/submodules/TelegramCallsUI/Sources/CallController.swift b/submodules/TelegramCallsUI/Sources/CallController.swift
+index c7dd71d3..883305d3 100644
+--- a/submodules/TelegramCallsUI/Sources/CallController.swift
++++ b/submodules/TelegramCallsUI/Sources/CallController.swift
+@@ -282,6 +282,10 @@ public final class CallController: ViewController {
+         self.controllerNode.presentCallRating = { [weak self] callId, isVideo in
+             if let strongSelf = self, !strongSelf.presentedCallRating {
+                 strongSelf.presentedCallRating = true
++                // Mintgram: skip the "rate this call" pop-up
++                if NullgramFeature.hideCallRating.isEnabled {
++                    return
++                }
+                 
+                 Queue.mainQueue().after(0.5, {
+                     let window = strongSelf.window
 diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
 new file mode 100644
-index 00000000..7727a48d
+index 00000000..b95d34da
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,171 @@
 +import Foundation
 +import Postbox
 +
@@ -30715,14 +30912,16 @@ index 00000000..7727a48d
 +    case hideSponsoredMessages = "nullgram.hideSponsoredMessages"
 +    case keepDeletedMessages = "nullgram.keepDeletedMessages"
 +    case keepEditHistory = "nullgram.keepEditHistory"
++    case hideCallRating = "nullgram.hideCallRating"
++    case hideChatListStories = "nullgram.hideChatListStories"
 +
 +    public var defaultValue: Bool {
 +        switch self {
 +        case .ghostNoReadReceipts, .ghostHideTyping, .ghostStayOffline, .ghostHideRecording, .ghostHideUploading, .ghostHideStoryViews:
 +            return false
-+        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay:
++        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay, .hideChatListStories:
 +            return false
-+        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory:
++        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .hideCallRating:
 +            return true
 +        }
 +    }
@@ -31139,16 +31338,40 @@ index 1e0dd952..8d9af502 100644
              let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: false, headerSpacing: 0.0, hidesBackground: .never, forceFullCorners: false, forceAlignment: .none)
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
 new file mode 100644
-index 00000000..87e7ee22
+index 00000000..82662d22
 --- /dev/null
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,119 @@
 +import Foundation
++import TelegramCore
 +
 +// Nullgram: "Info Display" options.
 +// Stored in UserDefaults and toggled in Settings > Nullgram > Info Display.
 +let nullgramShowUserIdKey = "nullgram.infoDisplay.showUserId"
 +let nullgramShowRegistrationDateKey = "nullgram.infoDisplay.showRegistrationDate"
++let nullgramShowDataCenterKey = "nullgram.infoDisplay.showDataCenter"
++
++// The data center that stores a profile photo is the account's home data center.
++func nullgramDataCenterText(photo: [TelegramMediaImageRepresentation]) -> String? {
++    for representation in photo {
++        if let resource = representation.resource as? CloudPeerPhotoSizeMediaResource {
++            let id = resource.datacenterId
++            let place: String
++            switch id {
++            case 1, 3:
++                place = "Miami, USA"
++            case 2, 4:
++                place = "Amsterdam, NL"
++            case 5:
++                place = "Singapore, SG"
++            default:
++                place = "Unknown"
++            }
++            return "DC\(id) · \(place)"
++        }
++    }
++    return nil
++}
 +
 +func nullgramInfoDisplayEnabled(_ key: String) -> Bool {
 +    let defaults = UserDefaults.standard
@@ -31239,7 +31462,7 @@ index 00000000..87e7ee22
 +    return "≈ \(format(last.1))"
 +}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index fbb59175..c057038b 100644
+index fbb59175..9fb9844b 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 @@ -532,6 +532,7 @@ private enum PeerInfoSettingsSection {
@@ -31291,7 +31514,7 @@ index fbb59175..c057038b 100644
          if !settings.proxySettings.servers.isEmpty {
              let proxyType: String
              if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
-@@ -1342,6 +1365,24 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1342,6 +1365,29 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
              )
          }
          
@@ -31312,11 +31535,16 @@ index fbb59175..c057038b 100644
 +                interaction.requestLayout(animated)
 +            }))
 +        }
++        if nullgramInfoDisplayEnabled(nullgramShowDataCenterKey), let nullgramDcText = nullgramDataCenterText(photo: user.photo) {
++            items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 9003, label: "Data center", text: nullgramDcText, textColor: .primary, action: nil, requestLayout: { animated in
++                interaction.requestLayout(animated)
++            }))
++        }
 +        
          if let cachedData = data.cachedData as? CachedUserData {
              if let birthday = cachedData.birthday {
                  var hasBirthdayToday = false
-@@ -1683,6 +1724,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1683,6 +1729,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
          let ItemBalance = 9
          let ItemEdit = 10
          
@@ -31336,7 +31564,7 @@ index fbb59175..c057038b 100644
          if let _ = data.threadData {
              let mainUsername: String
              if let addressName = channel.addressName {
-@@ -1922,6 +1976,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1922,6 +1981,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
              }
          }
      } else if let group = data.peer as? TelegramGroup {
@@ -31356,7 +31584,7 @@ index fbb59175..c057038b 100644
          if let cachedData = data.cachedData as? CachedGroupData {
              let aboutText: String?
              if group.isFake {
-@@ -10445,6 +10512,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -10445,6 +10517,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              if let starsContext = self.controller?.starsContext {
                  push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: starsContext))
              }
@@ -31634,7 +31862,7 @@ index f0e93796..f472c40d 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
-index 6aa23853..60d15a1b 100644
+index 6aa23853..9cabde5d 100644
 --- a/submodules/TelegramUI/Sources/AppDelegate.swift
 +++ b/submodules/TelegramUI/Sources/AppDelegate.swift
 @@ -830,6 +830,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
@@ -31654,8 +31882,8 @@ index 6aa23853..60d15a1b 100644
          }
          
 -        let sharedContextSignal = currentPresentationDataAndSettings(accountManager: accountManager, systemUserInterfaceStyle: systemUserInterfaceStyle)
-+        // Nullgram: apply the black & white theme once on installs that already have saved theme settings
-+        let nullgramThemeKey = "nullgram.appliedBlackWhiteTheme.v1"
++        // Mintgram: apply the black & green theme once on installs that already have saved theme settings
++        let nullgramThemeKey = "nullgram.appliedBlackGreenTheme.v1"
 +        let nullgramThemeMigration: Signal<Void, NoError>
 +        if !UserDefaults.standard.bool(forKey: nullgramThemeKey) {
 +            UserDefaults.standard.set(true, forKey: nullgramThemeKey)
@@ -31750,7 +31978,7 @@ index 709dfaea..564aeee6 100644
                                              strongSelf.control(.next)
                                      }
 diff --git a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift b/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
-index e62f227e..bcbf997e 100644
+index e62f227e..dc6b5027 100644
 --- a/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
 +++ b/submodules/TelegramUIPreferences/Sources/PresentationThemeSettings.swift
 @@ -653,7 +653,11 @@ public struct PresentationThemeSettings: Codable {
@@ -31760,7 +31988,7 @@ index e62f227e..bcbf997e 100644
 -        return PresentationThemeSettings(theme: .builtin(.dayClassic), themePreferredBaseTheme: [:], themeSpecificAccentColors: [:], themeSpecificChatWallpapers: [:], useSystemFont: true, fontSize: .regular, listsFontSize: .regular, chatBubbleSettings: .default, automaticThemeSwitchSetting: AutomaticThemeSwitchSetting(force: false, trigger: .system, theme: .builtin(.night)), largeEmoji: true, reduceMotion: false)
 +        // Nullgram: black and white by default (night theme, white accent, black chat background)
 +        let nullgramTheme = PresentationThemeReference.builtin(.night)
-+        let nullgramAccent = PresentationThemeAccentColor(baseColor: .white)
++        let nullgramAccent = PresentationThemeAccentColor(baseColor: .green)
 +        let nullgramWallpaper = TelegramWallpaper.color(0x000000)
 +        return PresentationThemeSettings(theme: nullgramTheme, themePreferredBaseTheme: [:], themeSpecificAccentColors: [nullgramTheme.index: nullgramAccent], themeSpecificChatWallpapers: [nullgramTheme.index: nullgramWallpaper, coloredThemeIndex(reference: nullgramTheme, accentColor: nullgramAccent): nullgramWallpaper], useSystemFont: true, fontSize: .regular, listsFontSize: .regular, chatBubbleSettings: .default, automaticThemeSwitchSetting: AutomaticThemeSwitchSetting(force: false, trigger: .system, theme: .builtin(.night)), largeEmoji: true, reduceMotion: false)
      }
