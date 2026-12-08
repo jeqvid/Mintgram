@@ -29880,10 +29880,10 @@ GBmN)ZSlrM6
 
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..9cd3b20a
+index 00000000..7d0b3771
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,1248 @@
+@@ -0,0 +1,1250 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -30110,9 +30110,10 @@ index 00000000..9cd3b20a
 +
 +private enum NullgramSettingsSection: Int32 {
 +    case header
++    case app
 +    case privacy
 +    case chats
-+    case app
++    case reset
 +}
 +
 +private enum NullgramSettingsEntry: ItemListNodeEntry {
@@ -30137,8 +30138,10 @@ index 00000000..9cd3b20a
 +            return NullgramSettingsSection.privacy.rawValue
 +        case .chatsHeader, .messages, .chats, .filters:
 +            return NullgramSettingsSection.chats.rawValue
-+        case .appHeader, .channel, .about, .reset:
++        case .appHeader, .channel, .about:
 +            return NullgramSettingsSection.app.rawValue
++        case .reset:
++            return NullgramSettingsSection.reset.rawValue
 +        }
 +    }
 +
@@ -30146,25 +30149,25 @@ index 00000000..9cd3b20a
 +        switch self {
 +        case .header:
 +            return 0
-+        case .privacyHeader:
-+            return 1
-+        case .ghostMode:
-+            return 2
-+        case .infoDisplay:
-+            return 3
-+        case .chatsHeader:
-+            return 4
-+        case .messages:
-+            return 5
-+        case .chats:
-+            return 6
-+        case .filters:
-+            return 7
 +        case .appHeader:
-+            return 8
++            return 1
 +        case .channel:
-+            return 9
++            return 2
 +        case .about:
++            return 3
++        case .privacyHeader:
++            return 4
++        case .ghostMode:
++            return 5
++        case .infoDisplay:
++            return 6
++        case .chatsHeader:
++            return 7
++        case .messages:
++            return 8
++        case .chats:
++            return 9
++        case .filters:
 +            return 10
 +        case .reset:
 +            return 11
@@ -30226,7 +30229,7 @@ index 00000000..9cd3b20a
 +        case .appHeader:
 +            return ItemListSectionHeaderItem(presentationData: presentationData, text: "MINTGRAM", sectionId: self.section)
 +        case .channel:
-+            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("megaphone.fill") ?? nullgramTileIcon("paperplane.fill"), title: "Mintgram Channel", label: "@mintgramclient", sectionId: self.section, style: .blocks, action: {
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("megaphone.fill") ?? nullgramTileIcon("paperplane.fill"), title: "Mintgram Channel", label: "", sectionId: self.section, style: .blocks, action: {
 +                arguments.openChannel()
 +            })
 +        case .about:
@@ -30244,6 +30247,8 @@ index 00000000..9cd3b20a
 +private func nullgramSettingsEntries(presentationData: PresentationData) -> [NullgramSettingsEntry] {
 +    return [
 +        .header(presentationData.theme, nullgramVersionString()),
++        .channel,
++        .about,
 +        .privacyHeader,
 +        .ghostMode(nullgramGhostSummary()),
 +        .infoDisplay,
@@ -30251,9 +30256,6 @@ index 00000000..9cd3b20a
 +        .messages,
 +        .chats,
 +        .filters,
-+        .appHeader,
-+        .channel,
-+        .about,
 +        .reset
 +    ]
 +}
@@ -31811,40 +31813,21 @@ index 00000000..82662d22
 +    return "≈ \(format(last.1))"
 +}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index fbb59175..01fa9516 100644
+index fbb59175..9fb9844b 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -532,6 +532,8 @@ private enum PeerInfoSettingsSection {
+@@ -532,6 +532,7 @@ private enum PeerInfoSettingsSection {
      case profile
      case premiumManagement
      case stars
 +    case nullgramSettings
-+    case nullgramChannel
  }
  
  private enum PeerInfoReportType {
-@@ -759,11 +761,46 @@ private final class PeerInfoInteraction {
+@@ -759,11 +760,28 @@ private final class PeerInfoInteraction {
  private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
  private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
  
-+// Mintgram: icon for the channel row (black rounded square with a green megaphone)
-+private let mintgramChannelIcon: UIImage? = generateImage(CGSize(width: 29.0, height: 29.0), rotatedContext: { size, context in
-+    let bounds = CGRect(origin: CGPoint(), size: size)
-+    context.clear(bounds)
-+    context.addPath(UIBezierPath(roundedRect: bounds, cornerRadius: 7.0).cgPath)
-+    context.setFillColor(UIColor.black.cgColor)
-+    context.fillPath()
-+    let green = UIColor(red: 48.0 / 255.0, green: 209.0 / 255.0, blue: 88.0 / 255.0, alpha: 1.0)
-+    if #available(iOS 13.0, *) {
-+        let configuration = UIImage.SymbolConfiguration(pointSize: 14.0, weight: .semibold)
-+        if let symbol = (UIImage(systemName: "megaphone.fill", withConfiguration: configuration) ?? UIImage(systemName: "paperplane.fill", withConfiguration: configuration))?.withTintColor(green, renderingMode: .alwaysOriginal) {
-+            UIGraphicsPushContext(context)
-+            symbol.draw(in: CGRect(origin: CGPoint(x: floor((size.width - symbol.size.width) / 2.0), y: floor((size.height - symbol.size.height) / 2.0)), size: symbol.size))
-+            UIGraphicsPopContext()
-+        }
-+    }
-+})
-+
 +// Fraudgram: icon for the client settings row (black rounded square with a green "$")
 +private let fraudgramSettingsIcon: UIImage? = generateImage(CGSize(width: 29.0, height: 29.0), rotatedContext: { size, context in
 +    let bounds = CGRect(origin: CGPoint(), size: size)
@@ -31870,7 +31853,7 @@ index fbb59175..01fa9516 100644
      case proxy
      case apps
      case shortcuts
-@@ -898,6 +935,14 @@ private func settingsItems(data: PeerInfoScreenData?, context: AccountContext, p
+@@ -898,6 +916,11 @@ private func settingsItems(data: PeerInfoScreenData?, context: AccountContext, p
              interaction.openSettings(.profile)
          }))
          
@@ -31878,14 +31861,11 @@ index fbb59175..01fa9516 100644
 +        items[.nullgram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: "Mintgram", icon: fraudgramSettingsIcon, action: {
 +            interaction.openSettings(.nullgramSettings)
 +        }))
-+        items[.nullgram]!.append(PeerInfoScreenDisclosureItem(id: 1, text: "Mintgram Channel", icon: mintgramChannelIcon, action: {
-+            interaction.openSettings(.nullgramChannel)
-+        }))
 +        
          if !settings.proxySettings.servers.isEmpty {
              let proxyType: String
              if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
-@@ -1342,6 +1387,29 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1342,6 +1365,29 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
              )
          }
          
@@ -31915,7 +31895,7 @@ index fbb59175..01fa9516 100644
          if let cachedData = data.cachedData as? CachedUserData {
              if let birthday = cachedData.birthday {
                  var hasBirthdayToday = false
-@@ -1683,6 +1751,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1683,6 +1729,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
          let ItemBalance = 9
          let ItemEdit = 10
          
@@ -31935,7 +31915,7 @@ index fbb59175..01fa9516 100644
          if let _ = data.threadData {
              let mainUsername: String
              if let addressName = channel.addressName {
-@@ -1922,6 +2003,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1922,6 +1981,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
              }
          }
      } else if let group = data.peer as? TelegramGroup {
@@ -31955,16 +31935,12 @@ index fbb59175..01fa9516 100644
          if let cachedData = data.cachedData as? CachedGroupData {
              let aboutText: String?
              if group.isFake {
-@@ -10445,6 +10539,12 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -10445,6 +10517,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              if let starsContext = self.controller?.starsContext {
                  push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: starsContext))
              }
 +        case .nullgramSettings:
 +            push(nullgramSettingsController(context: self.context))
-+        case .nullgramChannel:
-+            if let controller = self.controller {
-+                self.context.sharedContext.openExternalUrl(context: self.context, urlContext: .generic, url: "https://t.me/mintgramclient", forceExternal: false, presentationData: self.presentationData, navigationController: controller.navigationController as? NavigationController, dismissInput: {})
-+            }
          }
      }
      
@@ -32273,10 +32249,29 @@ index f0e93796..57039f5c 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
-index 6aa23853..9cabde5d 100644
+index 6aa23853..348220e6 100644
 --- a/submodules/TelegramUI/Sources/AppDelegate.swift
 +++ b/submodules/TelegramUI/Sources/AppDelegate.swift
-@@ -830,6 +830,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+@@ -572,7 +572,17 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+             |> runOn(Queue.mainQueue())
+         }, autolockDeadine: autolockDeadine, encryptionProvider: OpenSSLEncryptionProvider(), deviceModelName: nil, useBetaFeatures: !buildConfig.isAppStoreBuild, isICloudEnabled: buildConfig.isICloudEnabled)
+         
+-        guard let appGroupUrl = maybeAppGroupUrl else {
++        // Mintgram: when the app is signed without its app group (for example Sideloadly with a free
++        // Apple ID), Telegram used to stop here with "Error 2" behind a black screen. Keep the data in
++        // the app's own folder instead. Extensions (share sheet, notification previews) can't see it then.
++        let appGroupUrl: URL
++        if let maybeAppGroupUrl {
++            appGroupUrl = maybeAppGroupUrl
++        } else if let applicationSupportUrl = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
++            let fallbackUrl = applicationSupportUrl.appendingPathComponent("MintgramData", isDirectory: true)
++            let _ = try? FileManager.default.createDirectory(at: fallbackUrl, withIntermediateDirectories: true, attributes: nil)
++            appGroupUrl = fallbackUrl
++        } else {
+             self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
+             return true
+         }
+@@ -830,6 +840,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                  }
              })
          }, requestSiriAuthorization: { completion in
@@ -32288,7 +32283,7 @@ index 6aa23853..9cabde5d 100644
              if #available(iOS 10, *) {
                  INPreferences.requestSiriAuthorization { status in
                      if case .authorized = status {
-@@ -959,7 +964,24 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+@@ -959,7 +974,24 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
              }
          }
          
