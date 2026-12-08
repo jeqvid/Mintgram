@@ -29880,10 +29880,10 @@ GBmN)ZSlrM6
 
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..7eb97874
+index 00000000..9cd3b20a
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,989 @@
+@@ -0,0 +1,1248 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -30092,14 +30092,18 @@ index 00000000..7eb97874
 +    let openGhostMode: () -> Void
 +    let openMessages: () -> Void
 +    let openChats: () -> Void
++    let openFilters: () -> Void
++    let openChannel: () -> Void
 +    let resetSettings: () -> Void
 +
-+    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void, resetSettings: @escaping () -> Void) {
++    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void, openFilters: @escaping () -> Void, openChannel: @escaping () -> Void, resetSettings: @escaping () -> Void) {
 +        self.openAbout = openAbout
 +        self.openInfoDisplay = openInfoDisplay
 +        self.openGhostMode = openGhostMode
 +        self.openMessages = openMessages
 +        self.openChats = openChats
++        self.openFilters = openFilters
++        self.openChannel = openChannel
 +        self.resetSettings = resetSettings
 +    }
 +}
@@ -30119,7 +30123,9 @@ index 00000000..7eb97874
 +    case chatsHeader
 +    case messages
 +    case chats
++    case filters
 +    case appHeader
++    case channel
 +    case about
 +    case reset
 +
@@ -30129,9 +30135,9 @@ index 00000000..7eb97874
 +            return NullgramSettingsSection.header.rawValue
 +        case .privacyHeader, .ghostMode, .infoDisplay:
 +            return NullgramSettingsSection.privacy.rawValue
-+        case .chatsHeader, .messages, .chats:
++        case .chatsHeader, .messages, .chats, .filters:
 +            return NullgramSettingsSection.chats.rawValue
-+        case .appHeader, .about, .reset:
++        case .appHeader, .channel, .about, .reset:
 +            return NullgramSettingsSection.app.rawValue
 +        }
 +    }
@@ -30152,12 +30158,16 @@ index 00000000..7eb97874
 +            return 5
 +        case .chats:
 +            return 6
-+        case .appHeader:
++        case .filters:
 +            return 7
-+        case .about:
++        case .appHeader:
 +            return 8
-+        case .reset:
++        case .channel:
 +            return 9
++        case .about:
++            return 10
++        case .reset:
++            return 11
 +        }
 +    }
 +
@@ -30209,8 +30219,16 @@ index 00000000..7eb97874
 +            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("bubble.left.and.bubble.right.fill"), title: "Chats & Calls", label: "", sectionId: self.section, style: .blocks, action: {
 +                arguments.openChats()
 +            })
++        case .filters:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("line.3.horizontal.decrease.circle.fill") ?? nullgramTileIcon("slider.horizontal.3"), title: "Filters", label: "", sectionId: self.section, style: .blocks, action: {
++                arguments.openFilters()
++            })
 +        case .appHeader:
 +            return ItemListSectionHeaderItem(presentationData: presentationData, text: "MINTGRAM", sectionId: self.section)
++        case .channel:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("megaphone.fill") ?? nullgramTileIcon("paperplane.fill"), title: "Mintgram Channel", label: "@mintgramclient", sectionId: self.section, style: .blocks, action: {
++                arguments.openChannel()
++            })
 +        case .about:
 +            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("info.circle.fill"), title: "About", label: "", sectionId: self.section, style: .blocks, action: {
 +                arguments.openAbout()
@@ -30232,7 +30250,9 @@ index 00000000..7eb97874
 +        .chatsHeader,
 +        .messages,
 +        .chats,
++        .filters,
 +        .appHeader,
++        .channel,
 +        .about,
 +        .reset
 +    ]
@@ -30241,6 +30261,7 @@ index 00000000..7eb97874
 +public func nullgramSettingsController(context: AccountContext) -> ViewController {
 +    var pushControllerImpl: ((ViewController) -> Void)?
 +    var presentControllerImpl: ((ViewController) -> Void)?
++    var openChannelImpl: (() -> Void)?
 +
 +    // Lets the main screen refresh its labels (like the Ghost Mode summary) after a sub-screen changes something.
 +    let refresh = ValuePromise<Int>(0, ignoreRepeated: false)
@@ -30272,8 +30293,14 @@ index 00000000..7eb97874
 +            NullgramToggleSection(header: "CHATS", rows: [
 +                ("Reveal Spoilers", .revealSpoilers),
 +                ("Send with the Return Key", .sendWithReturn),
-+                ("Hide Stories in Chat List", .hideChatListStories)
-+            ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Return Key sends the message instead of adding a new line. Hide Stories removes the story circles above your chats."),
++                ("Hide Stories in Chat List", .hideChatListStories),
++                ("No Greeting Sticker", .noGreetingSticker),
++                ("No Deletion Effect", .noDeletionEffect),
++                ("No Pull to Next Chat", .noPullToNextChat)
++            ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Return Key sends the message instead of adding a new line. Hide Stories removes the story circles above your chats. No Greeting Sticker hides the sticker in empty chats. No Deletion Effect removes messages without the dust animation. No Pull to Next Chat stops scrolling past the end from opening the next unread channel."),
++            NullgramToggleSection(header: "FORWARDING", rows: [
++                ("Forward Without Author", .forwardWithoutAuthor)
++            ], footer: "Forwarded messages are sent without the original sender's name by default. You can still turn the name back on before sending."),
 +            NullgramToggleSection(header: "CALLS", rows: [
 +                ("Warn Before a Call", .warnBeforeCall),
 +                ("Skip Call Rating", .hideCallRating)
@@ -30282,6 +30309,10 @@ index 00000000..7eb97874
 +                ("Don't Play the Next Voice Message", .noVoiceAutoplay)
 +            ], footer: "Voice messages stop after one instead of playing the next.")
 +        ], changed: refreshMain))
++    }, openFilters: {
++        pushControllerImpl?(nullgramFiltersController(context: context))
++    }, openChannel: {
++        openChannelImpl?()
 +    }, resetSettings: {
 +        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
 +        presentControllerImpl?(textAlertController(context: context, title: "Reset Mintgram Settings?", text: "All Mintgram switches go back to their defaults. Saved deleted messages and edit history are kept.", actions: [
@@ -30307,6 +30338,10 @@ index 00000000..7eb97874
 +    }
 +    presentControllerImpl = { [weak controller] c in
 +        controller?.present(c, in: .window(.root))
++    }
++    openChannelImpl = { [weak controller] in
++        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++        context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: "https://t.me/mintgramclient", forceExternal: false, presentationData: presentationData, navigationController: controller?.navigationController as? NavigationController, dismissInput: {})
 +    }
 +    return controller
 +}
@@ -30725,10 +30760,12 @@ index 00000000..7eb97874
 +private final class NullgramMessagesArguments {
 +    let toggle: (NullgramFeature, Bool) -> Void
 +    let setOpacity: (Double) -> Void
++    let clear: () -> Void
 +
-+    init(toggle: @escaping (NullgramFeature, Bool) -> Void, setOpacity: @escaping (Double) -> Void) {
++    init(toggle: @escaping (NullgramFeature, Bool) -> Void, setOpacity: @escaping (Double) -> Void, clear: @escaping () -> Void) {
 +        self.toggle = toggle
 +        self.setOpacity = setOpacity
++        self.clear = clear
 +    }
 +}
 +
@@ -30739,6 +30776,7 @@ index 00000000..7eb97874
 +    case opacityHeader(Int32)
 +    case opacitySlider(Int32)
 +    case opacityFooter
++    case clear
 +
 +    var section: ItemListSectionId {
 +        switch self {
@@ -30746,6 +30784,8 @@ index 00000000..7eb97874
 +            return 0
 +        case .opacityHeader, .opacitySlider, .opacityFooter:
 +            return 1
++        case .clear:
++            return 2
 +        }
 +    }
 +
@@ -30763,6 +30803,8 @@ index 00000000..7eb97874
 +            return 201
 +        case .opacityFooter:
 +            return 300
++        case .clear:
++            return 400
 +        }
 +    }
 +
@@ -30804,6 +30846,12 @@ index 00000000..7eb97874
 +            } else {
 +                return false
 +            }
++        case .clear:
++            if case .clear = rhs {
++                return true
++            } else {
++                return false
++            }
 +        }
 +    }
 +
@@ -30830,6 +30878,10 @@ index 00000000..7eb97874
 +            })
 +        case .opacityFooter:
 +            return ItemListTextItem(presentationData: presentationData, text: .plain("Slide to set how visible deleted messages are, from 10% (barely visible) to 100% (normal)."), sectionId: self.section)
++        case .clear:
++            return ItemListActionItem(presentationData: presentationData, title: "Clear Saved Deleted & Edit History", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
++                arguments.clear()
++            })
 +        }
 +    }
 +}
@@ -30837,6 +30889,7 @@ index 00000000..7eb97874
 +private func nullgramMessagesController(context: AccountContext) -> ViewController {
 +    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
 +    var counter = 0
++    var presentControllerImpl: ((ViewController) -> Void)?
 +
 +    let arguments = NullgramMessagesArguments(toggle: { feature, value in
 +        feature.setEnabled(value)
@@ -30846,6 +30899,14 @@ index 00000000..7eb97874
 +        UserDefaults.standard.set(value, forKey: nullgramDeletedOpacityKey)
 +        counter += 1
 +        updated.set(counter)
++    }, clear: {
++        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++        presentControllerImpl?(textAlertController(context: context, title: "Clear Saved History?", text: "Kept deleted messages stay in your chats but lose the trash can mark, and earlier versions of edited messages are forgotten. This can't be undone.", actions: [
++            TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
++            TextAlertAction(type: .destructiveAction, title: "Clear", action: {
++                NullgramMessageStore.shared.clearAll()
++            })
++        ]))
 +    })
 +
 +    let toggles: [(String, NullgramFeature)] = [
@@ -30866,7 +30927,205 @@ index 00000000..7eb97874
 +        entries.append(.opacityHeader(currentPercent))
 +        entries.append(.opacitySlider(currentPercent))
 +        entries.append(.opacityFooter)
++        entries.append(.clear)
 +        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Deleted & Edited"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    let controller = ItemListController(context: context, state: signal)
++    presentControllerImpl = { [weak controller] c in
++        controller?.present(c, in: .window(.root))
++    }
++    return controller
++}
++
++// MARK: - Filters (blocked users, filtered words)
++
++private final class NullgramFiltersArguments {
++    let toggle: (NullgramFeature, Bool) -> Void
++    let updateText: (String) -> Void
++    let addWord: () -> Void
++    let removeWord: (String) -> Void
++
++    init(toggle: @escaping (NullgramFeature, Bool) -> Void, updateText: @escaping (String) -> Void, addWord: @escaping () -> Void, removeWord: @escaping (String) -> Void) {
++        self.toggle = toggle
++        self.updateText = updateText
++        self.addWord = addWord
++        self.removeWord = removeWord
++    }
++}
++
++private enum NullgramFiltersEntry: ItemListNodeEntry {
++    case hideHeader
++    case blocked(Bool)
++    case keywords(Bool)
++    case hideFooter
++    case wordsHeader
++    case input(String)
++    case add(Bool)
++    case word(Int32, String)
++    case wordsFooter
++
++    var section: ItemListSectionId {
++        switch self {
++        case .hideHeader, .blocked, .keywords, .hideFooter:
++            return 0
++        case .wordsHeader, .input, .add, .word, .wordsFooter:
++            return 1
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .hideHeader:
++            return 0
++        case .blocked:
++            return 1
++        case .keywords:
++            return 2
++        case .hideFooter:
++            return 3
++        case .wordsHeader:
++            return 100
++        case .input:
++            return 101
++        case .add:
++            return 102
++        case let .word(index, _):
++            return 200 + index
++        case .wordsFooter:
++            return 100000
++        }
++    }
++
++    static func ==(lhs: NullgramFiltersEntry, rhs: NullgramFiltersEntry) -> Bool {
++        switch lhs {
++        case let .blocked(value):
++            if case .blocked(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .keywords(value):
++            if case .keywords(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .input(value):
++            if case .input(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .add(value):
++            if case .add(value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .word(index, value):
++            if case .word(index, value) = rhs {
++                return true
++            } else {
++                return false
++            }
++        default:
++            return lhs.stableId == rhs.stableId
++        }
++    }
++
++    static func <(lhs: NullgramFiltersEntry, rhs: NullgramFiltersEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramFiltersArguments
++        switch self {
++        case .hideHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "HIDE MESSAGES", sectionId: self.section)
++        case let .blocked(value):
++            return ItemListSwitchItem(presentationData: presentationData, title: "From Blocked Users", value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(.hideBlockedUserMessages, updatedValue)
++            })
++        case let .keywords(value):
++            return ItemListSwitchItem(presentationData: presentationData, title: "With Filtered Words", value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
++                arguments.toggle(.keywordFilter, updatedValue)
++            })
++        case .hideFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Blocked users: their messages in groups are hidden (takes effect after reopening Mintgram). Filtered words: other people's messages that contain any word below are hidden. Your own messages are never hidden."), sectionId: self.section)
++        case .wordsHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "FILTERED WORDS", sectionId: self.section)
++        case let .input(text):
++            return ItemListSingleLineInputItem(presentationData: presentationData, title: NSAttributedString(), text: text, placeholder: "Word or phrase", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, sectionId: self.section, textUpdated: { value in
++                arguments.updateText(value)
++            }, action: {
++                arguments.addWord()
++            })
++        case let .add(enabled):
++            return ItemListActionItem(presentationData: presentationData, title: "Add Word", kind: enabled ? .generic : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
++                arguments.addWord()
++            })
++        case let .word(_, word):
++            return ItemListDisclosureItem(presentationData: presentationData, title: word, label: "Remove", sectionId: self.section, style: .blocks, disclosureStyle: .none, action: {
++                arguments.removeWord(word)
++            })
++        case .wordsFooter:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Tap a word to remove it. Matching ignores upper and lower case."), sectionId: self.section)
++        }
++    }
++}
++
++private func nullgramFiltersController(context: AccountContext) -> ViewController {
++    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
++    var counter = 0
++    var inputText = ""
++    let refresh: () -> Void = {
++        counter += 1
++        updated.set(counter)
++    }
++
++    let arguments = NullgramFiltersArguments(toggle: { feature, value in
++        feature.setEnabled(value)
++        refresh()
++    }, updateText: { value in
++        inputText = value
++        refresh()
++    }, addWord: {
++        let word = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
++        guard !word.isEmpty else {
++            return
++        }
++        var words = NullgramChatFilter.shared.filterWords
++        if !words.contains(where: { $0.lowercased() == word.lowercased() }) {
++            words.append(word)
++            NullgramChatFilter.shared.setFilterWords(words)
++        }
++        inputText = ""
++        refresh()
++    }, removeWord: { word in
++        NullgramChatFilter.shared.setFilterWords(NullgramChatFilter.shared.filterWords.filter { $0 != word })
++        refresh()
++    })
++
++    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
++    |> deliverOnMainQueue
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        var entries: [NullgramFiltersEntry] = [
++            .hideHeader,
++            .blocked(NullgramFeature.hideBlockedUserMessages.isEnabled),
++            .keywords(NullgramFeature.keywordFilter.isEnabled),
++            .hideFooter,
++            .wordsHeader,
++            .input(inputText),
++            .add(!inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
++        ]
++        for (index, word) in NullgramChatFilter.shared.filterWords.enumerated() {
++            entries.append(.word(Int32(index), word))
++        }
++        entries.append(.wordsFooter)
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Filters"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
@@ -30890,10 +31149,10 @@ index c7dd71d3..883305d3 100644
                      let window = strongSelf.window
 diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
 new file mode 100644
-index 00000000..b95d34da
+index 00000000..439c114d
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,247 @@
 +import Foundation
 +import Postbox
 +
@@ -30914,6 +31173,12 @@ index 00000000..b95d34da
 +    case keepEditHistory = "nullgram.keepEditHistory"
 +    case hideCallRating = "nullgram.hideCallRating"
 +    case hideChatListStories = "nullgram.hideChatListStories"
++    case noGreetingSticker = "nullgram.noGreetingSticker"
++    case noDeletionEffect = "nullgram.noDeletionEffect"
++    case noPullToNextChat = "nullgram.noPullToNextChat"
++    case forwardWithoutAuthor = "nullgram.forwardWithoutAuthor"
++    case hideBlockedUserMessages = "nullgram.hideBlockedUserMessages"
++    case keywordFilter = "nullgram.keywordFilter"
 +
 +    public var defaultValue: Bool {
 +        switch self {
@@ -30921,6 +31186,10 @@ index 00000000..b95d34da
 +            return false
 +        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay, .hideChatListStories:
 +            return false
++        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages:
++            return false
++        case .keywordFilter:
++            return true
 +        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .hideCallRating:
 +            return true
 +        }
@@ -31063,6 +31332,72 @@ index 00000000..b95d34da
 +                }
 +            }
 +        }
++    }
++}
++
++/// Hides messages in chats: messages from blocked users (in groups) and messages with filtered words.
++public final class NullgramChatFilter {
++    public static let shared = NullgramChatFilter()
++
++    public static let filterWordsKey = "nullgram.keywordFilter.words"
++
++    private let lock = NSLock()
++    private var blockedPeerIds: [PeerId: Set<PeerId>] = [:]
++    private var cachedWords: [String]?
++
++    private init() {
++    }
++
++    /// Called with the blocked list of one account.
++    public func setBlockedPeerIds(_ peerIds: Set<PeerId>, accountPeerId: PeerId) {
++        self.lock.lock()
++        self.blockedPeerIds[accountPeerId] = peerIds
++        self.lock.unlock()
++    }
++
++    public var filterWords: [String] {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        if let cachedWords = self.cachedWords {
++            return cachedWords
++        }
++        let words = UserDefaults.standard.stringArray(forKey: NullgramChatFilter.filterWordsKey) ?? []
++        self.cachedWords = words
++        return words
++    }
++
++    public func setFilterWords(_ words: [String]) {
++        self.lock.lock()
++        self.cachedWords = words
++        self.lock.unlock()
++        UserDefaults.standard.set(words, forKey: NullgramChatFilter.filterWordsKey)
++    }
++
++    public func shouldHide(_ message: Message, accountPeerId: PeerId) -> Bool {
++        // Only other people's messages are ever hidden
++        guard message.flags.contains(.Incoming), let authorId = message.author?.id, authorId != accountPeerId else {
++            return false
++        }
++        if NullgramFeature.hideBlockedUserMessages.isEnabled && authorId != message.id.peerId {
++            self.lock.lock()
++            let isBlocked = self.blockedPeerIds[accountPeerId]?.contains(authorId) ?? false
++            self.lock.unlock()
++            if isBlocked {
++                return true
++            }
++        }
++        if NullgramFeature.keywordFilter.isEnabled && !message.text.isEmpty {
++            let words = self.filterWords
++            if !words.isEmpty {
++                let text = message.text.lowercased()
++                for word in words where !word.isEmpty {
++                    if text.contains(word.lowercased()) {
++                        return true
++                    }
++                }
++            }
++        }
++        return false
 +    }
 +}
 diff --git a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
@@ -31252,6 +31587,20 @@ index cfaf228f..56f372eb 100644
              return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
              |> `catch` { _ -> Signal<Api.Bool, NoError> in
                  return .single(.boolFalse)
+diff --git a/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift b/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
+index 0a6f696f..5a36f2e9 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
+@@ -1820,7 +1820,8 @@ public final class ChatEmptyNode: ASDisplayNode {
+                     } else if interfaceState.isPremiumRequiredForMessaging {
+                         contentType = .premiumRequired
+                     } else {
+-                        if peer.isDeleted || peer.botInfo != nil || peer.flags.contains(.isSupport) || peer.isScam || interfaceState.peerIsBlocked {
++                        // Mintgram: "No greeting sticker" shows the plain empty-chat message instead
++                        if peer.isDeleted || peer.botInfo != nil || peer.flags.contains(.isSupport) || peer.isScam || interfaceState.peerIsBlocked || (NullgramFeature.noGreetingSticker.isEnabled && interfaceState.businessIntro == nil) {
+                             contentType = .regular
+                         } else {
+                             contentType = .greeting
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 index 5e9f63f0..f990a091 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
@@ -31462,21 +31811,40 @@ index 00000000..82662d22
 +    return "≈ \(format(last.1))"
 +}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index fbb59175..9fb9844b 100644
+index fbb59175..01fa9516 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -532,6 +532,7 @@ private enum PeerInfoSettingsSection {
+@@ -532,6 +532,8 @@ private enum PeerInfoSettingsSection {
      case profile
      case premiumManagement
      case stars
 +    case nullgramSettings
++    case nullgramChannel
  }
  
  private enum PeerInfoReportType {
-@@ -759,11 +760,28 @@ private final class PeerInfoInteraction {
+@@ -759,11 +761,46 @@ private final class PeerInfoInteraction {
  private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
  private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
  
++// Mintgram: icon for the channel row (black rounded square with a green megaphone)
++private let mintgramChannelIcon: UIImage? = generateImage(CGSize(width: 29.0, height: 29.0), rotatedContext: { size, context in
++    let bounds = CGRect(origin: CGPoint(), size: size)
++    context.clear(bounds)
++    context.addPath(UIBezierPath(roundedRect: bounds, cornerRadius: 7.0).cgPath)
++    context.setFillColor(UIColor.black.cgColor)
++    context.fillPath()
++    let green = UIColor(red: 48.0 / 255.0, green: 209.0 / 255.0, blue: 88.0 / 255.0, alpha: 1.0)
++    if #available(iOS 13.0, *) {
++        let configuration = UIImage.SymbolConfiguration(pointSize: 14.0, weight: .semibold)
++        if let symbol = (UIImage(systemName: "megaphone.fill", withConfiguration: configuration) ?? UIImage(systemName: "paperplane.fill", withConfiguration: configuration))?.withTintColor(green, renderingMode: .alwaysOriginal) {
++            UIGraphicsPushContext(context)
++            symbol.draw(in: CGRect(origin: CGPoint(x: floor((size.width - symbol.size.width) / 2.0), y: floor((size.height - symbol.size.height) / 2.0)), size: symbol.size))
++            UIGraphicsPopContext()
++        }
++    }
++})
++
 +// Fraudgram: icon for the client settings row (black rounded square with a green "$")
 +private let fraudgramSettingsIcon: UIImage? = generateImage(CGSize(width: 29.0, height: 29.0), rotatedContext: { size, context in
 +    let bounds = CGRect(origin: CGPoint(), size: size)
@@ -31502,7 +31870,7 @@ index fbb59175..9fb9844b 100644
      case proxy
      case apps
      case shortcuts
-@@ -898,6 +916,11 @@ private func settingsItems(data: PeerInfoScreenData?, context: AccountContext, p
+@@ -898,6 +935,14 @@ private func settingsItems(data: PeerInfoScreenData?, context: AccountContext, p
              interaction.openSettings(.profile)
          }))
          
@@ -31510,11 +31878,14 @@ index fbb59175..9fb9844b 100644
 +        items[.nullgram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: "Mintgram", icon: fraudgramSettingsIcon, action: {
 +            interaction.openSettings(.nullgramSettings)
 +        }))
++        items[.nullgram]!.append(PeerInfoScreenDisclosureItem(id: 1, text: "Mintgram Channel", icon: mintgramChannelIcon, action: {
++            interaction.openSettings(.nullgramChannel)
++        }))
 +        
          if !settings.proxySettings.servers.isEmpty {
              let proxyType: String
              if settings.proxySettings.enabled, let activeServer = settings.proxySettings.activeServer {
-@@ -1342,6 +1365,29 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1342,6 +1387,29 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
              )
          }
          
@@ -31544,7 +31915,7 @@ index fbb59175..9fb9844b 100644
          if let cachedData = data.cachedData as? CachedUserData {
              if let birthday = cachedData.birthday {
                  var hasBirthdayToday = false
-@@ -1683,6 +1729,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1683,6 +1751,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
          let ItemBalance = 9
          let ItemEdit = 10
          
@@ -31564,7 +31935,7 @@ index fbb59175..9fb9844b 100644
          if let _ = data.threadData {
              let mainUsername: String
              if let addressName = channel.addressName {
-@@ -1922,6 +1981,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
+@@ -1922,6 +2003,19 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
              }
          }
      } else if let group = data.peer as? TelegramGroup {
@@ -31584,12 +31955,16 @@ index fbb59175..9fb9844b 100644
          if let cachedData = data.cachedData as? CachedGroupData {
              let aboutText: String?
              if group.isFake {
-@@ -10445,6 +10517,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -10445,6 +10539,12 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              if let starsContext = self.controller?.starsContext {
                  push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: starsContext))
              }
 +        case .nullgramSettings:
 +            push(nullgramSettingsController(context: self.context))
++        case .nullgramChannel:
++            if let controller = self.controller {
++                self.context.sharedContext.openExternalUrl(context: self.context, urlContext: .generic, url: "https://t.me/mintgramclient", forceExternal: false, presentationData: self.presentationData, navigationController: controller.navigationController as? NavigationController, dismissInput: {})
++            }
          }
      }
      
@@ -31839,10 +32214,46 @@ zyQb5Ul*A(9O!+ZywRw-`LjWcqb577ujHevB-BU%YOX<?lz~o$>@?|^GF6|AWO1E3l
 U*#%4TTmR!MOs!2yjJ)Fh4ZZ~Jj{pDw
 
 diff --git a/submodules/TelegramUI/Sources/AccountContext.swift b/submodules/TelegramUI/Sources/AccountContext.swift
-index f0e93796..f472c40d 100644
+index f0e93796..57039f5c 100644
 --- a/submodules/TelegramUI/Sources/AccountContext.swift
 +++ b/submodules/TelegramUI/Sources/AccountContext.swift
-@@ -685,6 +685,18 @@ public final class AccountContextImpl: AccountContext {
+@@ -480,9 +480,35 @@ public final class AccountContextImpl: AccountContext {
+             }
+             (self.animationRenderer as? MultiAnimationRendererImpl)?.useYuvA = settings.compressedEmojiCache
+         })
++        
++        // Mintgram: load the blocked list so their messages can be hidden in groups
++        if !temp && NullgramFeature.hideBlockedUserMessages.isEnabled {
++            let accountPeerId = account.peerId
++            Queue.mainQueue().async { [weak self] in
++                guard let self else {
++                    return
++                }
++                let blockedPeersContext = BlockedPeersContext(account: self.account, subject: .blocked)
++                self.nullgramBlockedPeersContext = blockedPeersContext
++                var lastLoadedCount = 0
++                self.nullgramBlockedPeersDisposable = (blockedPeersContext.state
++                |> deliverOnMainQueue).start(next: { [weak blockedPeersContext] state in
++                    NullgramChatFilter.shared.setBlockedPeerIds(Set(state.peers.map { $0.peerId }), accountPeerId: accountPeerId)
++                    // Keep loading pages only while each page adds people (max 2000)
++                    if state.canLoadMore && !state.isLoadingMore && state.peers.count > lastLoadedCount && state.peers.count < 2000 {
++                        lastLoadedCount = state.peers.count
++                        blockedPeersContext?.loadMore()
++                    }
++                })
++            }
++        }
+     }
+     
++    private var nullgramBlockedPeersContext: BlockedPeersContext?
++    private var nullgramBlockedPeersDisposable: Disposable?
++    
+     deinit {
++        self.nullgramBlockedPeersDisposable?.dispose()
+         self.limitsConfigurationDisposable?.dispose()
+         self.managedAppSpecificContactsDisposable?.dispose()
+         self.contentSettingsDisposable?.dispose()
+@@ -685,6 +711,18 @@ public final class AccountContextImpl: AccountContext {
      }
      
      public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
@@ -31903,6 +32314,72 @@ index 6aa23853..9cabde5d 100644
          |> map { initialPresentationDataAndSettings -> (AccountManager, InitialPresentationDataAndSettings) in
              return (accountManager, initialPresentationDataAndSettings)
          }
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+index 068d189a..7fe0a65c 100644
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -11354,7 +11354,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+     }
+     
+     func updateNextChannelToReadVisibility() {
+-        self.chatDisplayNode.historyNode.offerNextChannelToRead = self.offerNextChannelToRead && self.presentationInterfaceState.interfaceState.selectionState == nil
++        self.chatDisplayNode.historyNode.offerNextChannelToRead = self.offerNextChannelToRead && self.presentationInterfaceState.interfaceState.selectionState == nil && !NullgramFeature.noPullToNextChat.isEnabled
+     }
+     
+     func displayGiveawayStatusInfo(messageId: EngineMessage.Id, giveawayInfo: PremiumGiveawayInfo) {
+diff --git a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
+index b856b26b..703856a1 100644
+--- a/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
++++ b/submodules/TelegramUI/Sources/ChatControllerForwardMessages.swift
+@@ -363,7 +363,7 @@ extension ChatControllerImpl {
+                 }
+                 
+                 if case .peer(peerId) = strongSelf.chatLocation, strongSelf.parentController == nil, !isPinnedMessages {
+-                    strongSelf.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages, hideCaptions: false, unhideNamesOnCaptionChange: false)).withoutSelectionState() }).updatedSearch(nil) })
++                    strongSelf.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages || NullgramFeature.forwardWithoutAuthor.isEnabled, hideCaptions: false, unhideNamesOnCaptionChange: false)).withoutSelectionState() }).updatedSearch(nil) })
+                     strongSelf.updateItemNodesSearchTextHighlightStates()
+                     strongSelf.searchResultsController = nil
+                     strongController.dismiss()
+@@ -456,7 +456,7 @@ extension ChatControllerImpl {
+                     }
+ 
+                     let _ = (ChatInterfaceState.update(engine: strongSelf.context.engine, peerId: peerId, threadId: threadId, { currentState in
+-                        return currentState.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages, hideCaptions: false, unhideNamesOnCaptionChange: false))
++                        return currentState.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages || NullgramFeature.forwardWithoutAuthor.isEnabled, hideCaptions: false, unhideNamesOnCaptionChange: false))
+                     })
+                     |> deliverOnMainQueue).startStandalone(completed: {
+                         if let strongSelf = self {
+diff --git a/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift b/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
+index 7e126d9e..433ae6c8 100644
+--- a/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
++++ b/submodules/TelegramUI/Sources/ChatHistoryEntriesForView.swift
+@@ -131,6 +131,11 @@ func chatHistoryEntriesForView(
+             continue
+         }
+         
++        // Mintgram: hidden messages (blocked users in groups, filtered words)
++        if NullgramChatFilter.shared.shouldHide(message, accountPeerId: context.account.peerId) {
++            continue
++        }
++        
+         if case let .replyThread(replyThreadMessage) = location, replyThreadMessage.isForumPost {
+             for media in message.media {
+                 if let action = media as? TelegramMediaAction, case .topicCreated = action.action {
+diff --git a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+index 89a9ef7a..3a7fe66d 100644
+--- a/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
++++ b/submodules/TelegramUI/Sources/ChatHistoryListNode.swift
+@@ -3616,6 +3616,10 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
+         self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
+         
+         var appliedDeleteAnimationCorrelationIds = Set<UInt32>()
++        // Mintgram: "No deletion effect" removes messages without the dust animation
++        if NullgramFeature.noDeletionEffect.isEnabled {
++            self.currentDeleteAnimationCorrelationIds.removeAll()
++        }
+         if !self.currentDeleteAnimationCorrelationIds.isEmpty && self.allowDustEffect {
+             var foundItemNodes: [ChatMessageItemView] = []
+             self.forEachItemNode { itemNode in
 diff --git a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift b/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
 index 197e0e91..0318253d 100644
 --- a/submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift
