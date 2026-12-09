@@ -30345,10 +30345,10 @@ index 00000000..8b9cf3dd
 +}
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..bbdc4285
+index 00000000..2557a7f3
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,1394 @@
+@@ -0,0 +1,1395 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -30782,8 +30782,9 @@ index 00000000..bbdc4285
 +                ("Hide Stories in Chat List", .hideChatListStories),
 +                ("No Greeting Sticker", .noGreetingSticker),
 +                ("No Deletion Effect", .noDeletionEffect),
-+                ("No Pull to Next Chat", .noPullToNextChat)
-+            ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Return Key sends the message instead of adding a new line. Hide Stories removes the story circles above your chats. No Greeting Sticker hides the sticker in empty chats. No Deletion Effect removes messages without the dust animation. No Pull to Next Chat stops scrolling past the end from opening the next unread channel."),
++                ("No Pull to Next Chat", .noPullToNextChat),
++                ("Stay in Chat After Ban", .stayInChatAfterBan)
++            ], footer: "Reveal Spoilers shows hidden spoiler text without tapping. Return Key sends the message instead of adding a new line. Hide Stories removes the story circles above your chats. No Greeting Sticker hides the sticker in empty chats. No Deletion Effect removes messages without the dust animation. No Pull to Next Chat stops scrolling past the end from opening the next unread channel. Stay in Chat After Ban keeps a group or channel you were removed from in your chat list with the messages you already have: you can read them but not write, and new messages no longer arrive."),
 +            NullgramToggleSection(header: "FORWARDING", rows: [
 +                ("Forward Without Author", .forwardWithoutAuthor)
 +            ], footer: "Forwarded messages are sent without the original sender's name by default. You can still turn the name back on before sending."),
@@ -31760,10 +31761,10 @@ index c7dd71d3..883305d3 100644
                      let window = strongSelf.window
 diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
 new file mode 100644
-index 00000000..63713d0c
+index 00000000..ecfd54e9
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,265 @@
 +import Foundation
 +import Postbox
 +
@@ -31791,6 +31792,7 @@ index 00000000..63713d0c
 +    case hideBlockedUserMessages = "nullgram.hideBlockedUserMessages"
 +    case keywordFilter = "nullgram.keywordFilter"
 +    case showEditsUnderText = "nullgram.showEditsUnderText"
++    case stayInChatAfterBan = "nullgram.stayInChatAfterBan"
 +
 +    public var defaultValue: Bool {
 +        switch self {
@@ -31798,7 +31800,7 @@ index 00000000..63713d0c
 +            return false
 +        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay, .hideChatListStories:
 +            return false
-+        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages:
++        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages, .stayInChatAfterBan:
 +            return false
 +        case .keywordFilter, .showEditsUnderText:
 +            return true
@@ -32215,6 +32217,30 @@ index cfaf228f..56f372eb 100644
              return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
              |> `catch` { _ -> Signal<Api.Bool, NoError> in
                  return .single(.boolFalse)
+diff --git a/submodules/TelegramCore/Sources/UpdatePeers.swift b/submodules/TelegramCore/Sources/UpdatePeers.swift
+index c2c55fe6..845e4448 100644
+--- a/submodules/TelegramCore/Sources/UpdatePeers.swift
++++ b/submodules/TelegramCore/Sources/UpdatePeers.swift
+@@ -258,6 +258,9 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
+                         switch group.membership {
+                             case .Member:
+                                 updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: peerId, minTimestamp: group.creationDate, forceRootGroupIfNotExists: false)
++                            case .Removed where NullgramFeature.stayInChatAfterBan.isEnabled:
++                                // Mintgram: removed from the group, keep it in the chat list (read-only)
++                                break
+                             default:
+                                 transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
+                         }
+@@ -273,6 +276,9 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
+                             updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: peerId, minTimestamp: channel.creationDate, forceRootGroupIfNotExists: true)
+                         case .left:
+                             transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
++                        case .kicked where NullgramFeature.stayInChatAfterBan.isEnabled:
++                            // Mintgram: banned from the group or channel, keep it in the chat list (read-only)
++                            break
+                         case .kicked where channel.creationDate == 0:
+                             transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
+                         default:
 diff --git a/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift b/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift
 index 361c8404..62e7ce6b 100644
 --- a/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift
@@ -33317,10 +33343,24 @@ index 6aa23853..b9d57b11 100644
          self.isInForegroundPromise.set(true)
          self.isActiveValue = true
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
-index 068d189a..7fe0a65c 100644
+index 068d189a..4c06114f 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
 +++ b/submodules/TelegramUI/Sources/ChatController.swift
-@@ -11354,7 +11354,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+@@ -5787,10 +5787,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+                         }
+                         
+                         var shouldDismiss = false
++                        // Mintgram: with "Stay in Chat After Ban" the chat stays open, just without the input field
+                         if let previous = strongSelf.peerView, let group = previous.peers[previous.peerId] as? TelegramGroup, group.membership != .Removed, let updatedGroup = peerView.peers[peerView.peerId] as? TelegramGroup, updatedGroup.membership == .Removed {
+-                            shouldDismiss = true
++                            shouldDismiss = !NullgramFeature.stayInChatAfterBan.isEnabled
+                         } else if let previous = strongSelf.peerView, let channel = previous.peers[previous.peerId] as? TelegramChannel, channel.participationStatus != .kicked, let updatedChannel = peerView.peers[peerView.peerId] as? TelegramChannel, updatedChannel.participationStatus == .kicked {
+-                            shouldDismiss = true
++                            shouldDismiss = !NullgramFeature.stayInChatAfterBan.isEnabled
+                         } else if let previous = strongSelf.peerView, let secretChat = previous.peers[previous.peerId] as? TelegramSecretChat, case .active = secretChat.embeddedState, let updatedSecretChat = peerView.peers[peerView.peerId] as? TelegramSecretChat, case .terminated = updatedSecretChat.embeddedState {
+                             shouldDismiss = true
+                         }
+@@ -11354,7 +11355,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
      }
      
      func updateNextChannelToReadVisibility() {
