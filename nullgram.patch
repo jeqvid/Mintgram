@@ -29323,10 +29323,10 @@ index 174276a9..e2818e49 100644
  "NSLocationWhenInUseUsageDescription" = "عندما ترغب في مشاركة مكانك مع أصدقائك، تيليجرام يحتاج لصلاحيات لعرض الخريطة لهم.";
  "NSLocationAlwaysAndWhenInUseUsageDescription" = "عندما تختار أن تشارك مكانك بشكل حي مع أصدقائك في المحادثة، يحتاج تيليجرام إلى الوصول لموقعك في الخلفية حتى بعد إغلاق تيليجرام خلال فترة المشاركة.";
 diff --git a/Telegram/Telegram-iOS/en.lproj/Localizable.strings b/Telegram/Telegram-iOS/en.lproj/Localizable.strings
-index 23ac7ddc..8fcdb065 100644
+index 23ac7ddc..de746c74 100644
 --- a/Telegram/Telegram-iOS/en.lproj/Localizable.strings
 +++ b/Telegram/Telegram-iOS/en.lproj/Localizable.strings
-@@ -401,7 +401,7 @@
+@@ -401,29 +401,29 @@
  "Date.ChatDateHeaderYear" = "%1$@ %2$@, %3$@";
  
  // Tour
@@ -29335,7 +29335,26 @@ index 23ac7ddc..8fcdb065 100644
  "Tour.Text1" = "The world's **fastest** messaging app.\nIt is **free** and **secure**.";
  
  "Tour.Title2" = "Fast";
-@@ -423,7 +423,7 @@
+-"Tour.Text2" = "**Telegram** delivers messages\nfaster than any other application.";
++"Tour.Text2" = "**Mintgram** delivers messages\nfaster than any other application.";
+ 
+ "Tour.Title3" = "Powerful";
+-"Tour.Text3" = "**Telegram** has no limits on\nthe size of your media and chats.";
++"Tour.Text3" = "**Mintgram** has no limits on\nthe size of your media and chats.";
+ 
+ "Tour.Title4" = "Secure";
+-"Tour.Text4" = "**Telegram** keeps your messages\nsafe from hacker attacks.";
++"Tour.Text4" = "**Mintgram** keeps your messages\nsafe from hacker attacks.";
+ 
+ "Tour.Title5" = "Cloud-Based";
+-"Tour.Text5" = "**Telegram** lets you access your\nmessages from multiple devices.";
++"Tour.Text5" = "**Mintgram** lets you access your\nmessages from multiple devices.";
+ 
+ "Tour.Title6" = "Free";
+-"Tour.Text6" = "**Telegram** provides free unlimited\ncloud storage for chats and media.";
++"Tour.Text6" = "**Mintgram** provides free unlimited\ncloud storage for chats and media.";
+ 
+ "Tour.StartButton" = "Start Messaging";
  
  // Login
  "Login.PhoneAndCountryHelp" = "Please confirm your country code\nand enter your phone number.";
@@ -29373,6 +29392,21 @@ index b692e0af..75602e79 100644
  "NSContactsUsageDescription" = "Telegram will continuously upload your contacts to its heavily encrypted cloud servers to let you connect with your friends across all your devices.";
  "NSLocationWhenInUseUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다.";
  "NSLocationAlwaysUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다. 애플워치에 위치 전송을 위해서도 필요합니다.";
+diff --git a/submodules/AccountUtils/Sources/AccountUtils.swift b/submodules/AccountUtils/Sources/AccountUtils.swift
+index 44d09f56..b4a40fc7 100644
+--- a/submodules/AccountUtils/Sources/AccountUtils.swift
++++ b/submodules/AccountUtils/Sources/AccountUtils.swift
+@@ -4,8 +4,8 @@ import TelegramCore
+ import TelegramUIPreferences
+ import AccountContext
+ 
+-public let maximumNumberOfAccounts = 3
+-public let maximumPremiumNumberOfAccounts = 4
++public let maximumNumberOfAccounts = 50 // Mintgram: was 3
++public let maximumPremiumNumberOfAccounts = 50 // Mintgram: was 4
+ 
+ public func activeAccountsAndPeers(context: AccountContext, includePrimary: Bool = false) -> Signal<((AccountContext, EnginePeer)?, [(AccountContext, EnginePeer, Int32)]), NoError> {
+     let sharedContext = context.sharedContext
 diff --git a/submodules/AvatarNode/Sources/AvatarNode.swift b/submodules/AvatarNode/Sources/AvatarNode.swift
 index e03b3a67..c6504a08 100644
 --- a/submodules/AvatarNode/Sources/AvatarNode.swift
@@ -29933,6 +29967,204 @@ z%wObYLODBYDKoz{;#nu#dA-{$K}HH^_QZ5&-|1}Fyv1Pm%5JciJW8C~6TO7`FBczk
 zPE0>?yuRXgDI05y><4b#9Z?j=<Ml+TSI#97;h}~Le_%3^`dyxDk&OTV06H25>Q$HR
 GBmN)ZSlrM6
 
+diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramDeletedMessagesController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramDeletedMessagesController.swift
+new file mode 100644
+index 00000000..2fdb836b
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/Nullgram/NullgramDeletedMessagesController.swift
+@@ -0,0 +1,192 @@
++import Foundation
++import UIKit
++import Display
++import SwiftSignalKit
++import Postbox
++import TelegramCore
++import TelegramPresentationData
++import ItemListUI
++import AccountContext
++import LocalizedPeerData
++
++// MARK: - Deleted messages of one person or chat (profile → More → Deleted Messages)
++
++private struct NullgramDeletedMessageRow: Equatable {
++    let id: MessageId
++    let label: String
++    let text: String
++}
++
++private final class NullgramDeletedMessagesArguments {
++    let open: (MessageId) -> Void
++
++    init(open: @escaping (MessageId) -> Void) {
++        self.open = open
++    }
++}
++
++private enum NullgramDeletedMessagesEntry: ItemListNodeEntry {
++    case header(String)
++    case message(Int32, NullgramDeletedMessageRow)
++    case footer(String)
++
++    var section: ItemListSectionId {
++        return 0
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .header:
++            return 0
++        case let .message(index, _):
++            return 1 + index
++        case .footer:
++            return Int32.max
++        }
++    }
++
++    static func ==(lhs: NullgramDeletedMessagesEntry, rhs: NullgramDeletedMessagesEntry) -> Bool {
++        switch lhs {
++        case let .header(text):
++            if case .header(text) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .message(index, row):
++            if case .message(index, row) = rhs {
++                return true
++            } else {
++                return false
++            }
++        case let .footer(text):
++            if case .footer(text) = rhs {
++                return true
++            } else {
++                return false
++            }
++        }
++    }
++
++    static func <(lhs: NullgramDeletedMessagesEntry, rhs: NullgramDeletedMessagesEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! NullgramDeletedMessagesArguments
++        switch self {
++        case let .header(text):
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
++        case let .message(_, row):
++            return ItemListTextWithLabelItem(presentationData: presentationData, label: row.label, text: row.text, style: .blocks, enabledEntityTypes: [], multiline: true, sectionId: self.section, action: {
++                arguments.open(row.id)
++            })
++        case let .footer(text):
++            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
++        }
++    }
++}
++
++/// A short description for messages without text.
++private func nullgramMessageSummary(_ message: Message) -> String {
++    if !message.text.isEmpty {
++        return message.text
++    }
++    for media in message.media {
++        if media is TelegramMediaImage {
++            return "Photo"
++        } else if let file = media as? TelegramMediaFile {
++            if file.isSticker || file.isAnimatedSticker || file.isVideoSticker {
++                return "Sticker"
++            } else if file.isVoice {
++                return "Voice message"
++            } else if file.isInstantVideo {
++                return "Video message"
++            } else if file.isVideo {
++                return "Video"
++            } else if file.isMusic {
++                return "Audio"
++            } else {
++                return file.fileName ?? "File"
++            }
++        } else if media is TelegramMediaMap {
++            return "Location"
++        } else if media is TelegramMediaContact {
++            return "Contact"
++        } else if media is TelegramMediaPoll {
++            return "Poll"
++        }
++    }
++    return "Message"
++}
++
++/// Lists every remembered deleted message that was in the chat with `peerId` or written by `peerId`.
++public func nullgramDeletedMessagesController(context: AccountContext, peerId: EnginePeer.Id) -> ViewController {
++    var openMessageImpl: ((MessageId) -> Void)?
++    let arguments = NullgramDeletedMessagesArguments(open: { id in
++        openMessageImpl?(id)
++    })
++
++    let deletedIds = NullgramMessageStore.shared.allDeleted()
++    let dateFormatter = DateFormatter()
++    dateFormatter.dateStyle = .medium
++    dateFormatter.timeStyle = .short
++
++    let rowsSignal: Signal<[NullgramDeletedMessageRow], NoError> = context.account.postbox.transaction { transaction -> [NullgramDeletedMessageRow] in
++        var found: [(Message, Int32)] = []
++        for item in deletedIds {
++            guard let message = transaction.getMessage(item.id) else {
++                continue
++            }
++            if message.id.peerId == peerId || message.author?.id == peerId {
++                found.append((message, item.deletedAt))
++            }
++        }
++        found.sort(by: { $0.0.timestamp > $1.0.timestamp })
++        var rows: [NullgramDeletedMessageRow] = []
++        for (message, _) in found.prefix(1000) {
++            let date = dateFormatter.string(from: Date(timeIntervalSince1970: Double(message.timestamp)))
++            var label = date
++            if message.id.peerId != peerId, let chatPeer = transaction.getPeer(message.id.peerId) {
++                label = "\(EnginePeer(chatPeer).compactDisplayTitle) · \(date)"
++            } else if message.id.peerId == peerId, let author = message.author, author.id != peerId {
++                label = "\(EnginePeer(author).compactDisplayTitle) · \(date)"
++            }
++            rows.append(NullgramDeletedMessageRow(id: message.id, label: label, text: nullgramMessageSummary(message)))
++        }
++        return rows
++    }
++
++    let signal = combineLatest(context.sharedContext.presentationData, rowsSignal)
++    |> deliverOnMainQueue
++    |> map { presentationData, rows -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        var entries: [NullgramDeletedMessagesEntry] = []
++        if rows.isEmpty {
++            entries.append(.footer("No deleted messages yet. Mintgram remembers messages that are deleted while it is installed and Keep Deleted Messages is on."))
++        } else {
++            entries.append(.header(rows.count == 1 ? "1 DELETED MESSAGE" : "\(rows.count) DELETED MESSAGES"))
++            for (index, row) in rows.enumerated() {
++                entries.append(.message(Int32(index), row))
++            }
++            entries.append(.footer("Tap a message to open it in its chat."))
++        }
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Deleted Messages"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
++        return (controllerState, (listState, arguments))
++    }
++
++    let controller = ItemListController(context: context, state: signal)
++    openMessageImpl = { [weak controller] id in
++        guard let navigationController = controller?.navigationController as? NavigationController else {
++            return
++        }
++        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: id.peerId))
++        |> deliverOnMainQueue).start(next: { peer in
++            guard let peer = peer else {
++                return
++            }
++            context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), subject: .message(id: .id(id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .always))
++        })
++    }
++    return controller
++}
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramPerformanceOverlay.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramPerformanceOverlay.swift
 new file mode 100644
 index 00000000..8b9cf3dd
@@ -30113,10 +30345,10 @@ index 00000000..8b9cf3dd
 +}
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..23da9e55
+index 00000000..bbdc4285
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,1385 @@
+@@ -0,0 +1,1394 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -31014,10 +31246,6 @@ index 00000000..23da9e55
 +private let nullgramOledKey = "nullgram.appearance.oled"
 +private let nullgramSquareAvatarsKey = "nullgram.appearance.squareAvatars"
 +
-+private func nullgramStoredOpacity(_ key: String) -> Double {
-+    return UserDefaults.standard.object(forKey: key) as? Double ?? 1.0
-+}
-+
 +/// A switch that is either a Mintgram feature or a plain stored setting.
 +private struct NullgramSwitchRow {
 +    let title: String
@@ -31064,7 +31292,20 @@ index 00000000..23da9e55
 +    let title: String
 +    let key: String
 +    let minimumPercent: Int32
++    let defaultValue: Double
 +    let footer: String
++
++    init(title: String, key: String, minimumPercent: Int32, defaultValue: Double = 1.0, footer: String) {
++        self.title = title
++        self.key = key
++        self.minimumPercent = minimumPercent
++        self.defaultValue = defaultValue
++        self.footer = footer
++    }
++
++    var value: Double {
++        return UserDefaults.standard.object(forKey: self.key) as? Double ?? self.defaultValue
++    }
 +}
 +
 +private enum NullgramListBlock {
@@ -31244,7 +31485,7 @@ index 00000000..23da9e55
 +                    entries.append(.footer(blockId, footer))
 +                }
 +            case let .slider(row):
-+                let percent = Int32((nullgramStoredOpacity(row.key) * 100.0).rounded())
++                let percent = Int32((row.value * 100.0).rounded())
 +                entries.append(.sliderHeader(blockId, "\(row.title): \(percent)%"))
 +                entries.append(.slider(blockId, percent))
 +                entries.append(.footer(blockId, row.footer))
@@ -31273,7 +31514,7 @@ index 00000000..23da9e55
 +                NullgramSwitchRow("Hide Sponsored Messages", feature: .hideSponsoredMessages)
 +            ], footer: "Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see every earlier version. Show Original Under Edited puts the text from before the last edit under the message, crossed out. Works for messages received while Mintgram is installed."),
 +            .slider(NullgramSliderRow(title: "DELETED MESSAGE OPACITY", key: nullgramDeletedOpacityKey, minimumPercent: 10, footer: "How visible deleted messages are, from 10% (barely visible) to 100% (normal).")),
-+            .slider(NullgramSliderRow(title: "EDITED MESSAGE OPACITY", key: nullgramEditedOpacityKey, minimumPercent: 10, footer: "How visible edited messages are, from 10% to 100% (normal).")),
++            .slider(NullgramSliderRow(title: "ORIGINAL TEXT OPACITY", key: nullgramEditedOpacityKey, minimumPercent: 10, defaultValue: 0.5, footer: "How see-through the original text under an edited message is. The current text always stays fully visible.")),
 +            .action(title: "Clear Saved Deleted & Edit History", destructive: true, action: {
 +                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
 +                presentControllerImpl?(textAlertController(context: context, title: "Clear Saved History?", text: "Kept deleted messages stay in your chats but lose the trash can mark, and earlier versions of edited messages are forgotten. This can't be undone.", actions: [
@@ -31519,10 +31760,10 @@ index c7dd71d3..883305d3 100644
                      let window = strongSelf.window
 diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
 new file mode 100644
-index 00000000..29a27b4f
+index 00000000..63713d0c
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,264 @@
 +import Foundation
 +import Postbox
 +
@@ -31557,9 +31798,9 @@ index 00000000..29a27b4f
 +            return false
 +        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay, .hideChatListStories:
 +            return false
-+        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages, .showEditsUnderText:
++        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages:
 +            return false
-+        case .keywordFilter:
++        case .keywordFilter, .showEditsUnderText:
 +            return true
 +        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .hideCallRating:
 +            return true
@@ -31626,6 +31867,22 @@ index 00000000..29a27b4f
 +
 +    private static func key(_ id: MessageId) -> String {
 +        return "\(id.peerId.toInt64()):\(id.namespace):\(id.id)"
++    }
++
++    /// Every message remembered as deleted, with the time it was deleted.
++    public func allDeleted() -> [(id: MessageId, deletedAt: Int32)] {
++        self.lock.lock()
++        let deleted = self.data.deleted
++        self.lock.unlock()
++        var result: [(id: MessageId, deletedAt: Int32)] = []
++        result.reserveCapacity(deleted.count)
++        for (key, timestamp) in deleted {
++            let parts = key.split(separator: ":")
++            if parts.count == 3, let peerValue = Int64(parts[0]), let namespace = Int32(parts[1]), let id = Int32(parts[2]) {
++                result.append((id: MessageId(peerId: PeerId(peerValue), namespace: namespace, id: id), deletedAt: timestamp))
++            }
++        }
++        return result
 +    }
 +
 +    public func isDeleted(_ id: MessageId) -> Bool {
@@ -32205,10 +32462,10 @@ index a7518063..ac73e139 100644
          switch adAttribute.messageType {
          case .sponsored:
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
-index 346ac782..cb4ed6b4 100644
+index 346ac782..3ef05cef 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
-@@ -683,12 +683,32 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
+@@ -683,12 +683,28 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
          
          self.item = nil
          self.frame = CGRect()
@@ -32226,10 +32483,6 @@ index 346ac782..cb4ed6b4 100644
 +            let opacity = UserDefaults.standard.object(forKey: "nullgram.style.deletedOpacity") as? Double ?? 1.0
 +            self.alpha = CGFloat(max(0.1, min(1.0, opacity)))
 +            self.nullgramAppliedDeletedOpacity = true
-+        } else if !NullgramMessageStore.shared.editVersions(item.message.id).isEmpty, let editedOpacity = UserDefaults.standard.object(forKey: "nullgram.style.editedOpacity") as? Double, editedOpacity < 1.0 {
-+            // Mintgram: edited messages use their own transparency (Deleted & Edited screen)
-+            self.alpha = CGFloat(max(0.1, min(1.0, editedOpacity)))
-+            self.nullgramAppliedDeletedOpacity = true
 +        } else if self.nullgramAppliedDeletedOpacity {
 +            self.alpha = 1.0
 +            self.nullgramAppliedDeletedOpacity = false
@@ -32242,7 +32495,7 @@ index 346ac782..cb4ed6b4 100644
          self.accessibilityData = accessibilityData
      }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
-index 1e0dd952..e8fad380 100644
+index 1e0dd952..52188471 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 @@ -205,7 +205,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
@@ -32258,7 +32511,7 @@ index 1e0dd952..e8fad380 100644
          
          return { item, layoutConstants, _, _, _, _ in
              let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: false, headerSpacing: 0.0, hidesBackground: .never, forceFullCorners: false, forceAlignment: .none)
-@@ -561,6 +565,21 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
+@@ -561,6 +565,24 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                      }
                      attributedText = updatedString
                  }
@@ -32268,10 +32521,13 @@ index 1e0dd952..e8fad380 100644
 +                    if let previousText = NullgramMessageStore.shared.editVersions(item.message.id).last?.text, !previousText.isEmpty, previousText != rawText {
 +                        let updatedString = NSMutableAttributedString(attributedString: attributedText)
 +                        let editFont = Font.regular(floor(textFont.pointSize * 0.85))
-+                        updatedString.append(NSAttributedString(string: "\n\u{270E} ", font: editFont, textColor: messageTheme.secondaryTextColor))
++                        // Only the original text is see-through (Deleted & Edited → Original Text Opacity)
++                        let storedOpacity = UserDefaults.standard.object(forKey: "nullgram.style.editedOpacity") as? Double ?? 0.5
++                        let originalColor = messageTheme.primaryTextColor.withAlphaComponent(CGFloat(max(0.1, min(1.0, storedOpacity))))
++                        updatedString.append(NSAttributedString(string: "\n\u{270E} ", font: editFont, textColor: originalColor))
 +                        updatedString.append(NSAttributedString(string: previousText, attributes: [
 +                            NSAttributedString.Key.font: editFont,
-+                            NSAttributedString.Key.foregroundColor: messageTheme.secondaryTextColor,
++                            NSAttributedString.Key.foregroundColor: originalColor,
 +                            NSAttributedString.Key.strikethroughStyle: NSUnderlineStyle.single.rawValue as NSNumber
 +                        ]))
 +                        attributedText = updatedString
@@ -32406,7 +32662,7 @@ index 00000000..82662d22
 +    return "≈ \(format(last.1))"
 +}
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index fbb59175..9fb9844b 100644
+index fbb59175..69d1740b 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 @@ -532,6 +532,7 @@ private enum PeerInfoSettingsSection {
@@ -32528,7 +32784,27 @@ index fbb59175..9fb9844b 100644
          if let cachedData = data.cachedData as? CachedGroupData {
              let aboutText: String?
              if group.isFake {
-@@ -10445,6 +10517,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+@@ -6220,6 +6292,19 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
+                 
+                 let filteredButtons = allHeaderButtons.subtracting(headerButtons)
+                 
++                // Mintgram: every remembered deleted message from this person or chat
++                if NullgramFeature.keepDeletedMessages.isEnabled {
++                    items.append(.action(ContextMenuActionItem(text: "Deleted Messages", icon: { theme in
++                        generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.primaryColor)
++                    }, action: { [weak self] _, f in
++                        f(.dismissWithoutContent)
++                        guard let self else {
++                            return
++                        }
++                        (self.controller?.navigationController as? NavigationController)?.pushViewController(nullgramDeletedMessagesController(context: self.context, peerId: peer.id))
++                    })))
++                }
++                
+                 var currentAutoremoveTimeout: Int32?
+                 if let cachedData = data.cachedData as? CachedUserData {
+                     switch cachedData.autoremoveTimeout {
+@@ -10445,6 +10530,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
              if let starsContext = self.controller?.starsContext {
                  push(self.context.sharedContext.makeStarsTransactionsScreen(context: self.context, starsContext: starsContext))
              }
