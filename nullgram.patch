@@ -32428,21 +32428,149 @@ index 41f6bf61..7882b0d0 100644
          
          strongSelf.backgroundNode.backgroundFrame = backgroundFrame
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
-index 5e9f63f0..f990a091 100644
+index 5e9f63f0..60f57a5c 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
-@@ -519,7 +519,8 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+@@ -259,6 +259,7 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+     private var clockMinNode: ASImageNode?
+     private let dateNode: TextNode
+     private var impressionIcon: ASImageNode?
++    private var nullgramIconNode: ASImageNode?
+     private var reactionNodes: [MessageReaction.Reaction: StatusReactionNode] = [:]
+     private let reactionButtonsContainer = ReactionButtonsAsyncLayoutContainer()
+     private var reactionButtonNode: HighlightTrackingButtonNode?
+@@ -518,8 +519,23 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+             }
              
              var updatedDateText = arguments.dateText
-             if arguments.edited {
+-            if arguments.edited {
 -                updatedDateText = "\(arguments.presentationData.strings.Conversation_MessageEditedLabel) \(updatedDateText)"
-+                // Nullgram: pencil instead of the word "edited"
-+                updatedDateText = "\u{270E} \(updatedDateText)"
++            // Mintgram: filled trash can (deleted) and pencil (edited) icons in front of the time.
++            // A deleted message arrives with the trash glyph in front of its date text; swap it for the icon.
++            var nullgramIsDeleted = false
++            if updatedDateText.hasPrefix(nullgramDeletedDateMarker) {
++                nullgramIsDeleted = true
++                updatedDateText = String(updatedDateText.dropFirst(nullgramDeletedDateMarker.count))
++            }
++            let nullgramIconImage = nullgramStatusIconImage(deleted: nullgramIsDeleted, edited: arguments.edited, color: dateColor, fontSize: floor(arguments.presentationData.fontSize.baseDisplaySize * 11.0 / 17.0))
++            let nullgramIconWidth: CGFloat = nullgramIconImage.flatMap { $0.size.width + 2.0 } ?? 0.0
++            if nullgramIconImage == nil {
++                // Fallback for iOS 12 (no SF Symbols): text glyphs
++                if arguments.edited {
++                    updatedDateText = "\u{270E} \(updatedDateText)"
++                }
++                if nullgramIsDeleted {
++                    updatedDateText = nullgramDeletedDateMarker + updatedDateText
++                }
              }
              if let impressionCount = arguments.impressionCount {
                  updatedDateText = compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator) + " " + updatedDateText
+@@ -552,6 +568,8 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+             } else {
+                 currentImpressionIcon = nil
+             }
++            // Mintgram: room for the trash / pencil icon right before the time
++            impressionWidth += nullgramIconWidth
+             
+             var repliesIconSize = CGSize()
+             if let repliesImage = repliesImage {
+@@ -615,7 +633,7 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+                         clockMinNode?.displayWithoutProcessing = true
+                         clockMinNode?.frame = CGRect(origin: CGPoint(), size: clockMinImage?.size ?? CGSize())
+                     }
+-                    clockPosition = CGPoint(x: leftInset + date.size.width + 8.5, y: 7.5 + offset)
++                    clockPosition = CGPoint(x: leftInset + nullgramIconWidth + date.size.width + 8.5, y: 7.5 + offset)
+                 case let .Sent(read):
+                     let hideStatus: Bool
+                     switch arguments.type {
+@@ -1053,6 +1071,27 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+                         
+                         animation.animator.updateFrame(layer: strongSelf.dateNode.layer, frame: CGRect(origin: CGPoint(x: leftOffset + leftInset + backgroundInsets.left + impressionWidth, y: backgroundInsets.top + 1.0 + offset + verticalInset), size: date.size), completion: nil)
+                         
++                        if let nullgramIconImage = nullgramIconImage {
++                            let iconNode: ASImageNode
++                            if let current = strongSelf.nullgramIconNode {
++                                iconNode = current
++                            } else {
++                                iconNode = ASImageNode()
++                                iconNode.isLayerBacked = true
++                                iconNode.displayWithoutProcessing = true
++                                iconNode.displaysAsynchronously = false
++                                strongSelf.addSubnode(iconNode)
++                                strongSelf.nullgramIconNode = iconNode
++                            }
++                            iconNode.image = nullgramIconImage
++                            let dateOriginX = leftOffset + leftInset + backgroundInsets.left + impressionWidth
++                            let iconFrame = CGRect(origin: CGPoint(x: dateOriginX - nullgramIconWidth, y: backgroundInsets.top + 1.0 + offset + verticalInset + floor((date.size.height - nullgramIconImage.size.height) / 2.0)), size: nullgramIconImage.size)
++                            animation.animator.updateFrame(layer: iconNode.layer, frame: iconFrame, completion: nil)
++                        } else if let nullgramIconNode = strongSelf.nullgramIconNode {
++                            nullgramIconNode.removeFromSupernode()
++                            strongSelf.nullgramIconNode = nil
++                        }
++                        
+                         if let clockFrameNode = clockFrameNode {
+                             let clockPosition = CGPoint(x: leftOffset + backgroundInsets.left + clockPosition.x + reactionInset, y: backgroundInsets.top + clockPosition.y + verticalInset)
+                             if strongSelf.clockFrameNode == nil {
+@@ -1415,3 +1454,57 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
+ public func shouldDisplayInlineDateReactions(message: Message, isPremium: Bool, forceInline: Bool) -> Bool {
+     return false
+ }
++
++// MARK: - Mintgram status icons
++
++/// Put in front of a deleted message's date text by stringForMessageTimestampStatus.
++let nullgramDeletedDateMarker = "\u{1F5D1}\u{FE0E} "
++
++private let nullgramStatusIconLock = NSLock()
++private var nullgramStatusIconCache: [String: UIImage] = [:]
++
++/// Filled trash can and/or pencil, tinted like the time. nil on iOS 12.
++private func nullgramStatusIconImage(deleted: Bool, edited: Bool, color: UIColor, fontSize: CGFloat) -> UIImage? {
++    if !deleted && !edited {
++        return nil
++    }
++    guard #available(iOS 13.0, *) else {
++        return nil
++    }
++    let cacheKey = "\(deleted)-\(edited)-\(color.argb)-\(fontSize)"
++    nullgramStatusIconLock.lock()
++    if let cached = nullgramStatusIconCache[cacheKey] {
++        nullgramStatusIconLock.unlock()
++        return cached
++    }
++    nullgramStatusIconLock.unlock()
++
++    let configuration = UIImage.SymbolConfiguration(pointSize: fontSize, weight: .semibold)
++    var symbols: [UIImage] = []
++    if deleted, let trash = UIImage(systemName: "trash.fill", withConfiguration: configuration)?.withTintColor(color, renderingMode: .alwaysOriginal) {
++        symbols.append(trash)
++    }
++    if edited, let pencil = UIImage(systemName: "pencil", withConfiguration: configuration)?.withTintColor(color, renderingMode: .alwaysOriginal) {
++        symbols.append(pencil)
++    }
++    if symbols.isEmpty {
++        return nil
++    }
++    let spacing: CGFloat = 2.0
++    let width = symbols.reduce(0.0, { $0 + $1.size.width }) + spacing * CGFloat(symbols.count - 1)
++    let height = symbols.reduce(0.0, { max($0, $1.size.height) })
++    let size = CGSize(width: ceil(width), height: ceil(height))
++    let renderer = UIGraphicsImageRenderer(size: size)
++    let image = renderer.image { _ in
++        var x: CGFloat = 0.0
++        for symbol in symbols {
++            symbol.draw(in: CGRect(origin: CGPoint(x: x, y: floor((size.height - symbol.size.height) / 2.0)), size: symbol.size))
++            x += symbol.size.width + spacing
++        }
++    }
++
++    nullgramStatusIconLock.lock()
++    nullgramStatusIconCache[cacheKey] = image
++    nullgramStatusIconLock.unlock()
++    return image
++}
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
-index a7518063..ac73e139 100644
+index a7518063..d98b89de 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
 @@ -62,6 +62,15 @@ private func monthAtIndex(_ index: Int, strings: PresentationStrings) -> String
@@ -32452,7 +32580,7 @@ index a7518063..ac73e139 100644
 +    let result = nullgramOriginalStringForMessageTimestampStatus(accountPeerId: accountPeerId, message: message, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameDisplayOrder, strings: strings, format: format, associatedData: associatedData, ignoreAuthor: ignoreAuthor)
 +    // Nullgram: trash can on messages that were deleted by someone else
 +    if NullgramMessageStore.shared.isDeleted(message.id) {
-+        return "\u{1F5D1}\u{FE0E} " + result
++        return nullgramDeletedDateMarker + result
 +    }
 +    return result
 +}
@@ -32495,7 +32623,7 @@ index 346ac782..3ef05cef 100644
          self.accessibilityData = accessibilityData
      }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
-index 1e0dd952..52188471 100644
+index 1e0dd952..7b815772 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 @@ -205,7 +205,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
@@ -32524,7 +32652,7 @@ index 1e0dd952..52188471 100644
 +                        // Only the original text is see-through (Deleted & Edited → Original Text Opacity)
 +                        let storedOpacity = UserDefaults.standard.object(forKey: "nullgram.style.editedOpacity") as? Double ?? 0.5
 +                        let originalColor = messageTheme.primaryTextColor.withAlphaComponent(CGFloat(max(0.1, min(1.0, storedOpacity))))
-+                        updatedString.append(NSAttributedString(string: "\n\u{270E} ", font: editFont, textColor: originalColor))
++                        updatedString.append(NSAttributedString(string: "\n", font: editFont, textColor: originalColor))
 +                        updatedString.append(NSAttributedString(string: previousText, attributes: [
 +                            NSAttributedString.Key.font: editFont,
 +                            NSAttributedString.Key.foregroundColor: originalColor,
