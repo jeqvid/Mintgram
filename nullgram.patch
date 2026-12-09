@@ -29373,6 +29373,61 @@ index b692e0af..75602e79 100644
  "NSContactsUsageDescription" = "Telegram will continuously upload your contacts to its heavily encrypted cloud servers to let you connect with your friends across all your devices.";
  "NSLocationWhenInUseUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다.";
  "NSLocationAlwaysUsageDescription" = "친구에게 회원님의 위치를 전송할 경우 위치를 지도에 표시하기 위해 텔레그램이 위치 정보에 접근할 수 있어야 합니다. 애플워치에 위치 전송을 위해서도 필요합니다.";
+diff --git a/submodules/AvatarNode/Sources/AvatarNode.swift b/submodules/AvatarNode/Sources/AvatarNode.swift
+index e03b3a67..c6504a08 100644
+--- a/submodules/AvatarNode/Sources/AvatarNode.swift
++++ b/submodules/AvatarNode/Sources/AvatarNode.swift
+@@ -36,6 +36,14 @@ public enum AvatarNodeClipStyle {
+     case roundedRect
+ }
+ 
++// Mintgram: "Square avatars" turns round avatars into rounded squares across the app.
++public func nullgramAvatarClipStyle(_ style: AvatarNodeClipStyle) -> AvatarNodeClipStyle {
++    if case .round = style, UserDefaults.standard.bool(forKey: "nullgram.appearance.squareAvatars") {
++        return .roundedRect
++    }
++    return style
++}
++
+ private class AvatarNodeParameters: NSObject {
+     let theme: PresentationTheme?
+     let accountPeerId: EnginePeer.Id?
+@@ -535,6 +543,7 @@ public final class AvatarNode: ASDisplayNode {
+             storeUnrounded: Bool = false,
+             cutoutRect: CGRect? = nil
+         ) {
++            let clipStyle = nullgramAvatarClipStyle(clipStyle)
+             var synchronousLoad = synchronousLoad
+             var representation: TelegramMediaImageRepresentation?
+             var icon = AvatarNodeIcon.none
+@@ -660,6 +669,7 @@ public final class AvatarNode: ASDisplayNode {
+             displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
+             storeUnrounded: Bool = false
+         ) {
++            let clipStyle = nullgramAvatarClipStyle(clipStyle)
+             let smallProfileImage = peer?.smallProfileImage
+             let params = Params(
+                 peerId: peer?.id,
+@@ -715,6 +725,7 @@ public final class AvatarNode: ASDisplayNode {
+             storeUnrounded: Bool = false,
+             cutoutRect: CGRect? = nil
+         ) {
++            let clipStyle = nullgramAvatarClipStyle(clipStyle)
+             var synchronousLoad = synchronousLoad
+             var representation: TelegramMediaImageRepresentation?
+             var icon = AvatarNodeIcon.none
+@@ -843,9 +854,9 @@ public final class AvatarNode: ASDisplayNode {
+                 
+                 let parameters: AvatarNodeParameters
+                 if let icon = icon, case .phone = icon {
+-                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .phoneIcon, theme: nil), letters: [], font: self.font, icon: .phoneIcon, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: .round, cutoutRect: cutoutRect)
++                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .phoneIcon, theme: nil), letters: [], font: self.font, icon: .phoneIcon, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: nullgramAvatarClipStyle(.round), cutoutRect: cutoutRect)
+                 } else {
+-                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .none, theme: nil), letters: letters, font: self.font, icon: .none, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: .round, cutoutRect: cutoutRect)
++                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .none, theme: nil), letters: letters, font: self.font, icon: .none, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: nullgramAvatarClipStyle(.round), cutoutRect: cutoutRect)
+                 }
+                 
+                 self.displaySuspended = true
 diff --git a/submodules/ChatListUI/Sources/ChatListController.swift b/submodules/ChatListUI/Sources/ChatListController.swift
 index fe88c71c..66a6b8b5 100644
 --- a/submodules/ChatListUI/Sources/ChatListController.swift
@@ -29878,12 +29933,190 @@ z%wObYLODBYDKoz{;#nu#dA-{$K}HH^_QZ5&-|1}Fyv1Pm%5JciJW8C~6TO7`FBczk
 zPE0>?yuRXgDI05y><4b#9Z?j=<Ml+TSI#97;h}~Le_%3^`dyxDk&OTV06H25>Q$HR
 GBmN)ZSlrM6
 
+diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramPerformanceOverlay.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramPerformanceOverlay.swift
+new file mode 100644
+index 00000000..8b9cf3dd
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/Nullgram/NullgramPerformanceOverlay.swift
+@@ -0,0 +1,172 @@
++import Foundation
++import UIKit
++import Darwin
++
++/// Mintgram: a small label in the top-left corner showing how much memory and CPU the app uses
++/// and how smoothly it draws. Turned on in Mintgram → Appearance → Show RAM & CPU Usage.
++public final class NullgramPerformanceOverlay {
++    public static let shared = NullgramPerformanceOverlay()
++    public static let enabledKey = "nullgram.appearance.performanceOverlay"
++
++    public static var isEnabled: Bool {
++        return UserDefaults.standard.bool(forKey: NullgramPerformanceOverlay.enabledKey)
++    }
++
++    private var window: UIWindow?
++    private var label: UILabel?
++    private var timer: Timer?
++    private var displayLink: CADisplayLink?
++    private var frameCount: Int = 0
++    private var lastFrameCountTime: CFTimeInterval = 0.0
++    private var framesPerSecond: Int = 0
++
++    private init() {
++    }
++
++    /// Shows or hides the label to match the setting. Call on the main thread.
++    public func updateVisibility() {
++        if NullgramPerformanceOverlay.isEnabled {
++            self.show()
++        } else {
++            self.hide()
++        }
++    }
++
++    private func show() {
++        if self.window != nil {
++            return
++        }
++
++        let window = UIWindow(frame: UIScreen.main.bounds)
++        if #available(iOS 13.0, *) {
++            if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene ?? UIApplication.shared.connectedScenes.first as? UIWindowScene {
++                window.windowScene = scene
++            }
++        }
++        window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.statusBar.rawValue + 1.0)
++        window.backgroundColor = .clear
++        // Touches go straight through to the app below
++        window.isUserInteractionEnabled = false
++        let rootController = UIViewController()
++        rootController.view.backgroundColor = .clear
++        rootController.view.isUserInteractionEnabled = false
++        window.rootViewController = rootController
++
++        let label = UILabel()
++        label.font = UIFont.monospacedDigitSystemFont(ofSize: 11.0, weight: .semibold)
++        label.textColor = .white
++        label.layer.shadowColor = UIColor.black.cgColor
++        label.layer.shadowOpacity = 0.8
++        label.layer.shadowRadius = 2.0
++        label.layer.shadowOffset = CGSize()
++        rootController.view.addSubview(label)
++
++        window.isHidden = false
++        self.window = window
++        self.label = label
++
++        let timer = Timer(timeInterval: 1.0, repeats: true, block: { [weak self] _ in
++            self?.refresh()
++        })
++        RunLoop.main.add(timer, forMode: .common)
++        self.timer = timer
++
++        let displayLink = CADisplayLink(target: self, selector: #selector(self.displayLinkTick(_:)))
++        displayLink.add(to: .main, forMode: .common)
++        self.displayLink = displayLink
++        self.lastFrameCountTime = CACurrentMediaTime()
++        self.frameCount = 0
++
++        self.refresh()
++    }
++
++    private func hide() {
++        self.timer?.invalidate()
++        self.timer = nil
++        self.displayLink?.invalidate()
++        self.displayLink = nil
++        self.window?.isHidden = true
++        self.window = nil
++        self.label = nil
++    }
++
++    @objc private func displayLinkTick(_ link: CADisplayLink) {
++        self.frameCount += 1
++        let now = link.timestamp
++        let elapsed = now - self.lastFrameCountTime
++        if elapsed >= 1.0 {
++            self.framesPerSecond = Int((Double(self.frameCount) / elapsed).rounded())
++            self.frameCount = 0
++            self.lastFrameCountTime = now
++        }
++    }
++
++    private func refresh() {
++        guard let window = self.window, let label = self.label else {
++            return
++        }
++        var parts: [String] = []
++        if let memory = NullgramPerformanceOverlay.memoryFootprintBytes() {
++            parts.append("\(memory / (1024 * 1024)) MB")
++        }
++        if let cpu = NullgramPerformanceOverlay.cpuUsagePercent() {
++            parts.append("CPU \(Int(cpu.rounded()))%")
++        }
++        if self.framesPerSecond > 0 {
++            parts.append("\(self.framesPerSecond) FPS")
++        }
++        label.text = parts.joined(separator: " · ")
++        label.sizeToFit()
++
++        // Just under the status bar, on the left, like Whitegram's memory counter
++        let keyWindow = UIApplication.shared.windows.first(where: { $0.isKeyWindow && $0 !== window })
++        let topInset = keyWindow?.safeAreaInsets.top ?? window.safeAreaInsets.top
++        let y = max(18.0, topInset - 12.0)
++        label.frame = CGRect(origin: CGPoint(x: 18.0, y: y), size: label.bounds.size)
++    }
++
++    /// The memory iOS counts against the app (the same number Xcode shows).
++    private static func memoryFootprintBytes() -> UInt64? {
++        var info = task_vm_info_data_t()
++        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
++        let result = withUnsafeMutablePointer(to: &info) { pointer -> kern_return_t in
++            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { reboundPointer in
++                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), reboundPointer, &count)
++            }
++        }
++        if result != KERN_SUCCESS {
++            return nil
++        }
++        return info.phys_footprint
++    }
++
++    /// CPU use of the app summed over its threads, where 100% is one full core.
++    private static func cpuUsagePercent() -> Double? {
++        var threadList: thread_act_array_t?
++        var threadCount: mach_msg_type_number_t = 0
++        if task_threads(mach_task_self_, &threadList, &threadCount) != KERN_SUCCESS {
++            return nil
++        }
++        guard let threads = threadList else {
++            return nil
++        }
++        defer {
++            let size = vm_size_t(Int(threadCount) * MemoryLayout<thread_t>.stride)
++            vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: threads)), size)
++        }
++        var total: Double = 0.0
++        for index in 0 ..< Int(threadCount) {
++            var info = thread_basic_info()
++            var infoCount = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
++            let result = withUnsafeMutablePointer(to: &info) { pointer -> kern_return_t in
++                pointer.withMemoryRebound(to: integer_t.self, capacity: Int(infoCount)) { reboundPointer in
++                    thread_info(threads[index], thread_flavor_t(THREAD_BASIC_INFO), reboundPointer, &infoCount)
++                }
++            }
++            if result == KERN_SUCCESS && (info.flags & TH_FLAGS_IDLE) == 0 {
++                total += Double(info.cpu_usage) / Double(TH_USAGE_SCALE) * 100.0
++            }
++        }
++        return total
++    }
++}
 diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
 new file mode 100644
-index 00000000..7d0b3771
+index 00000000..23da9e55
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,1250 @@
+@@ -0,0 +1,1385 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -30093,16 +30326,18 @@ index 00000000..7d0b3771
 +    let openMessages: () -> Void
 +    let openChats: () -> Void
 +    let openFilters: () -> Void
++    let openAppearance: () -> Void
 +    let openChannel: () -> Void
 +    let resetSettings: () -> Void
 +
-+    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void, openFilters: @escaping () -> Void, openChannel: @escaping () -> Void, resetSettings: @escaping () -> Void) {
++    init(openAbout: @escaping () -> Void, openInfoDisplay: @escaping () -> Void, openGhostMode: @escaping () -> Void, openMessages: @escaping () -> Void, openChats: @escaping () -> Void, openFilters: @escaping () -> Void, openAppearance: @escaping () -> Void, openChannel: @escaping () -> Void, resetSettings: @escaping () -> Void) {
 +        self.openAbout = openAbout
 +        self.openInfoDisplay = openInfoDisplay
 +        self.openGhostMode = openGhostMode
 +        self.openMessages = openMessages
 +        self.openChats = openChats
 +        self.openFilters = openFilters
++        self.openAppearance = openAppearance
 +        self.openChannel = openChannel
 +        self.resetSettings = resetSettings
 +    }
@@ -30113,6 +30348,7 @@ index 00000000..7d0b3771
 +    case app
 +    case privacy
 +    case chats
++    case interface
 +    case reset
 +}
 +
@@ -30125,6 +30361,8 @@ index 00000000..7d0b3771
 +    case messages
 +    case chats
 +    case filters
++    case interfaceHeader
++    case appearance
 +    case appHeader
 +    case channel
 +    case about
@@ -30138,6 +30376,8 @@ index 00000000..7d0b3771
 +            return NullgramSettingsSection.privacy.rawValue
 +        case .chatsHeader, .messages, .chats, .filters:
 +            return NullgramSettingsSection.chats.rawValue
++        case .interfaceHeader, .appearance:
++            return NullgramSettingsSection.interface.rawValue
 +        case .appHeader, .channel, .about:
 +            return NullgramSettingsSection.app.rawValue
 +        case .reset:
@@ -30169,8 +30409,12 @@ index 00000000..7d0b3771
 +            return 9
 +        case .filters:
 +            return 10
-+        case .reset:
++        case .interfaceHeader:
 +            return 11
++        case .appearance:
++            return 12
++        case .reset:
++            return 13
 +        }
 +    }
 +
@@ -30226,6 +30470,12 @@ index 00000000..7d0b3771
 +            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("line.3.horizontal.decrease.circle.fill") ?? nullgramTileIcon("slider.horizontal.3"), title: "Filters", label: "", sectionId: self.section, style: .blocks, action: {
 +                arguments.openFilters()
 +            })
++        case .interfaceHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "INTERFACE", sectionId: self.section)
++        case .appearance:
++            return ItemListDisclosureItem(presentationData: presentationData, icon: nullgramTileIcon("paintbrush.fill"), title: "Appearance", label: "", sectionId: self.section, style: .blocks, action: {
++                arguments.openAppearance()
++            })
 +        case .appHeader:
 +            return ItemListSectionHeaderItem(presentationData: presentationData, text: "MINTGRAM", sectionId: self.section)
 +        case .channel:
@@ -30256,6 +30506,8 @@ index 00000000..7d0b3771
 +        .messages,
 +        .chats,
 +        .filters,
++        .interfaceHeader,
++        .appearance,
 +        .reset
 +    ]
 +}
@@ -30313,6 +30565,8 @@ index 00000000..7d0b3771
 +        ], changed: refreshMain))
 +    }, openFilters: {
 +        pushControllerImpl?(nullgramFiltersController(context: context))
++    }, openAppearance: {
++        pushControllerImpl?(nullgramAppearanceController(context: context))
 +    }, openChannel: {
 +        openChannelImpl?()
 +    }, resetSettings: {
@@ -30353,9 +30607,10 @@ index 00000000..7d0b3771
 +    for feature in NullgramFeature.allCases {
 +        UserDefaults.standard.removeObject(forKey: feature.rawValue)
 +    }
-+    for key in [nullgramShowUserIdKey, nullgramShowRegistrationDateKey, nullgramShowDataCenterKey, nullgramDeletedOpacityKey] {
++    for key in [nullgramShowUserIdKey, nullgramShowRegistrationDateKey, nullgramShowDataCenterKey, nullgramDeletedOpacityKey, nullgramEditedOpacityKey, nullgramBubbleOpacityKey, nullgramOledKey, nullgramSquareAvatarsKey, NullgramPerformanceOverlay.enabledKey] {
 +        UserDefaults.standard.removeObject(forKey: key)
 +    }
++    NullgramPerformanceOverlay.shared.updateVisibility()
 +}
 +
 +// MARK: - About Nullgram
@@ -30751,105 +31006,158 @@ index 00000000..7d0b3771
 +    return ItemListController(context: context, state: signal)
 +}
 +
-+// MARK: - Messages (deleted, edited, sponsored, deleted message transparency)
++// MARK: - Shared list for switches and sliders (Deleted & Edited, Appearance)
 +
 +private let nullgramDeletedOpacityKey = "nullgram.style.deletedOpacity"
++private let nullgramEditedOpacityKey = "nullgram.style.editedOpacity"
++private let nullgramBubbleOpacityKey = "nullgram.style.bubbleOpacity"
++private let nullgramOledKey = "nullgram.appearance.oled"
++private let nullgramSquareAvatarsKey = "nullgram.appearance.squareAvatars"
 +
-+private func nullgramDeletedOpacity() -> Double {
-+    return UserDefaults.standard.object(forKey: nullgramDeletedOpacityKey) as? Double ?? 1.0
++private func nullgramStoredOpacity(_ key: String) -> Double {
++    return UserDefaults.standard.object(forKey: key) as? Double ?? 1.0
 +}
 +
-+private final class NullgramMessagesArguments {
-+    let toggle: (NullgramFeature, Bool) -> Void
-+    let setOpacity: (Double) -> Void
-+    let clear: () -> Void
++/// A switch that is either a Mintgram feature or a plain stored setting.
++private struct NullgramSwitchRow {
++    let title: String
++    let key: String
++    let defaultValue: Bool
++    let didChange: ((Bool) -> Void)?
 +
-+    init(toggle: @escaping (NullgramFeature, Bool) -> Void, setOpacity: @escaping (Double) -> Void, clear: @escaping () -> Void) {
-+        self.toggle = toggle
-+        self.setOpacity = setOpacity
-+        self.clear = clear
++    init(_ title: String, feature: NullgramFeature) {
++        self.title = title
++        self.key = feature.rawValue
++        self.defaultValue = feature.isEnabled
++        self.didChange = nil
++    }
++
++    init(_ title: String, key: String, defaultValue: Bool, didChange: ((Bool) -> Void)? = nil) {
++        self.title = title
++        self.key = key
++        self.defaultValue = defaultValue
++        self.didChange = didChange
++    }
++
++    var value: Bool {
++        if let feature = NullgramFeature(rawValue: self.key) {
++            return feature.isEnabled
++        }
++        if UserDefaults.standard.object(forKey: self.key) == nil {
++            return self.defaultValue
++        }
++        return UserDefaults.standard.bool(forKey: self.key)
++    }
++
++    func set(_ value: Bool) {
++        if let feature = NullgramFeature(rawValue: self.key) {
++            feature.setEnabled(value)
++        } else {
++            UserDefaults.standard.set(value, forKey: self.key)
++        }
++        self.didChange?(value)
 +    }
 +}
 +
-+private enum NullgramMessagesEntry: ItemListNodeEntry {
-+    case historyHeader
-+    case toggle(Int32, String, NullgramFeature, Bool)
-+    case historyFooter
-+    case opacityHeader(Int32)
-+    case opacitySlider(Int32)
-+    case opacityFooter
-+    case clear
++/// A 0–100% slider stored as 0.0–1.0.
++private struct NullgramSliderRow {
++    let title: String
++    let key: String
++    let minimumPercent: Int32
++    let footer: String
++}
++
++private enum NullgramListBlock {
++    case switches(header: String, rows: [NullgramSwitchRow], footer: String)
++    case slider(NullgramSliderRow)
++    case action(title: String, destructive: Bool, action: () -> Void)
++}
++
++private final class NullgramListArguments {
++    let toggle: (NullgramSwitchRow, Bool) -> Void
++    let setSlider: (NullgramSliderRow, Double) -> Void
++
++    init(toggle: @escaping (NullgramSwitchRow, Bool) -> Void, setSlider: @escaping (NullgramSliderRow, Double) -> Void) {
++        self.toggle = toggle
++        self.setSlider = setSlider
++    }
++}
++
++private enum NullgramListEntry: ItemListNodeEntry {
++    case header(Int32, String)
++    case toggle(Int32, Int32, String, Bool)
++    case sliderHeader(Int32, String)
++    case slider(Int32, Int32)
++    case footer(Int32, String)
++    case action(Int32, String, Bool)
++
++    var blockIndex: Int32 {
++        switch self {
++        case let .header(block, _), let .sliderHeader(block, _), let .footer(block, _):
++            return block
++        case let .toggle(block, _, _, _):
++            return block
++        case let .slider(block, _):
++            return block
++        case let .action(block, _, _):
++            return block
++        }
++    }
 +
 +    var section: ItemListSectionId {
-+        switch self {
-+        case .historyHeader, .toggle, .historyFooter:
-+            return 0
-+        case .opacityHeader, .opacitySlider, .opacityFooter:
-+            return 1
-+        case .clear:
-+            return 2
-+        }
++        return self.blockIndex
 +    }
 +
 +    var stableId: Int32 {
++        let base = self.blockIndex * 1000
 +        switch self {
-+        case .historyHeader:
-+            return 0
-+        case let .toggle(index, _, _, _):
-+            return 1 + index
-+        case .historyFooter:
-+            return 100
-+        case .opacityHeader:
-+            return 200
-+        case .opacitySlider:
-+            return 201
-+        case .opacityFooter:
-+            return 300
-+        case .clear:
-+            return 400
++        case .header, .sliderHeader:
++            return base
++        case let .toggle(_, index, _, _):
++            return base + 1 + index
++        case .slider:
++            return base + 1
++        case .action:
++            return base + 1
++        case .footer:
++            return base + 999
 +        }
 +    }
 +
-+    static func ==(lhs: NullgramMessagesEntry, rhs: NullgramMessagesEntry) -> Bool {
++    static func ==(lhs: NullgramListEntry, rhs: NullgramListEntry) -> Bool {
 +        switch lhs {
-+        case .historyHeader:
-+            if case .historyHeader = rhs {
++        case let .header(block, text):
++            if case .header(block, text) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .toggle(index, title, feature, value):
-+            if case let .toggle(rhsIndex, rhsTitle, rhsFeature, rhsValue) = rhs, index == rhsIndex, title == rhsTitle, feature == rhsFeature, value == rhsValue {
++        case let .toggle(block, index, title, value):
++            if case .toggle(block, index, title, value) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case .historyFooter:
-+            if case .historyFooter = rhs {
++        case let .sliderHeader(block, text):
++            if case .sliderHeader(block, text) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .opacityHeader(value):
-+            if case .opacityHeader(value) = rhs {
++        case let .slider(block, value):
++            if case .slider(block, value) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case let .opacitySlider(value):
-+            if case .opacitySlider(value) = rhs {
++        case let .footer(block, text):
++            if case .footer(block, text) = rhs {
 +                return true
 +            } else {
 +                return false
 +            }
-+        case .opacityFooter:
-+            if case .opacityFooter = rhs {
-+                return true
-+            } else {
-+                return false
-+            }
-+        case .clear:
-+            if case .clear = rhs {
++        case let .action(block, title, destructive):
++            if case .action(block, title, destructive) = rhs {
 +                return true
 +            } else {
 +                return false
@@ -30857,89 +31165,149 @@ index 00000000..7d0b3771
 +        }
 +    }
 +
-+    static func <(lhs: NullgramMessagesEntry, rhs: NullgramMessagesEntry) -> Bool {
++    static func <(lhs: NullgramListEntry, rhs: NullgramListEntry) -> Bool {
 +        return lhs.stableId < rhs.stableId
 +    }
 +
 +    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-+        let arguments = arguments as! NullgramMessagesArguments
++        let arguments = arguments as! NullgramListBoxedArguments
 +        switch self {
-+        case .historyHeader:
-+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "HISTORY", sectionId: self.section)
-+        case let .toggle(_, title, feature, value):
++        case let .header(_, text), let .sliderHeader(_, text):
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
++        case let .toggle(block, index, title, value):
 +            return ItemListSwitchItem(presentationData: presentationData, title: title, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
-+                arguments.toggle(feature, updatedValue)
++                if case let .switches(_, rows, _) = arguments.blocks[Int(block)], Int(index) < rows.count {
++                    arguments.arguments.toggle(rows[Int(index)], updatedValue)
++                }
 +            })
-+        case .historyFooter:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see earlier versions. Works for messages received while Mintgram is installed."), sectionId: self.section)
-+        case let .opacityHeader(value):
-+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "DELETED MESSAGE OPACITY: \(value)%", sectionId: self.section)
-+        case let .opacitySlider(value):
++        case let .slider(block, value):
 +            return ThemeSettingsBrightnessItem(theme: presentationData.theme, value: value, sectionId: self.section, updated: { updatedValue in
-+                arguments.setOpacity(Double(max(10, min(100, updatedValue))) / 100.0)
++                if case let .slider(row) = arguments.blocks[Int(block)] {
++                    arguments.arguments.setSlider(row, Double(max(row.minimumPercent, min(100, updatedValue))) / 100.0)
++                }
 +            })
-+        case .opacityFooter:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Slide to set how visible deleted messages are, from 10% (barely visible) to 100% (normal)."), sectionId: self.section)
-+        case .clear:
-+            return ItemListActionItem(presentationData: presentationData, title: "Clear Saved Deleted & Edit History", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
-+                arguments.clear()
++        case let .footer(_, text):
++            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
++        case let .action(block, title, destructive):
++            return ItemListActionItem(presentationData: presentationData, title: title, kind: destructive ? .destructive : .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: {
++                if case let .action(_, _, action) = arguments.blocks[Int(block)] {
++                    action()
++                }
 +            })
 +        }
 +    }
 +}
 +
-+private func nullgramMessagesController(context: AccountContext) -> ViewController {
++private final class NullgramListBoxedArguments {
++    let arguments: NullgramListArguments
++    let blocks: [NullgramListBlock]
++
++    init(arguments: NullgramListArguments, blocks: [NullgramListBlock]) {
++        self.arguments = arguments
++        self.blocks = blocks
++    }
++}
++
++private func nullgramListController(context: AccountContext, title: String, blocks: @escaping (@escaping () -> Void) -> [NullgramListBlock]) -> ViewController {
 +    let updated = ValuePromise<Int>(0, ignoreRepeated: false)
 +    var counter = 0
-+    var presentControllerImpl: ((ViewController) -> Void)?
++    let refresh: () -> Void = {
++        counter += 1
++        updated.set(counter)
++    }
++    let currentBlocks = blocks(refresh)
 +
-+    let arguments = NullgramMessagesArguments(toggle: { feature, value in
-+        feature.setEnabled(value)
-+        counter += 1
-+        updated.set(counter)
-+    }, setOpacity: { value in
-+        UserDefaults.standard.set(value, forKey: nullgramDeletedOpacityKey)
-+        counter += 1
-+        updated.set(counter)
-+    }, clear: {
-+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-+        presentControllerImpl?(textAlertController(context: context, title: "Clear Saved History?", text: "Kept deleted messages stay in your chats but lose the trash can mark, and earlier versions of edited messages are forgotten. This can't be undone.", actions: [
-+            TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
-+            TextAlertAction(type: .destructiveAction, title: "Clear", action: {
-+                NullgramMessageStore.shared.clearAll()
-+            })
-+        ]))
++    let arguments = NullgramListArguments(toggle: { row, value in
++        row.set(value)
++        refresh()
++    }, setSlider: { row, value in
++        UserDefaults.standard.set(value, forKey: row.key)
++        refresh()
 +    })
-+
-+    let toggles: [(String, NullgramFeature)] = [
-+        ("Keep Deleted Messages", .keepDeletedMessages),
-+        ("Keep Edit History", .keepEditHistory),
-+        ("Hide Sponsored Messages", .hideSponsoredMessages)
-+    ]
++    let boxedArguments = NullgramListBoxedArguments(arguments: arguments, blocks: currentBlocks)
 +
 +    let signal = combineLatest(context.sharedContext.presentationData, updated.get())
 +    |> deliverOnMainQueue
 +    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
-+        var entries: [NullgramMessagesEntry] = [.historyHeader]
-+        for (index, row) in toggles.enumerated() {
-+            entries.append(.toggle(Int32(index), row.0, row.1, row.1.isEnabled))
++        var entries: [NullgramListEntry] = []
++        for (blockIndex, block) in currentBlocks.enumerated() {
++            let blockId = Int32(blockIndex)
++            switch block {
++            case let .switches(header, rows, footer):
++                if !header.isEmpty {
++                    entries.append(.header(blockId, header))
++                }
++                for (rowIndex, row) in rows.enumerated() {
++                    entries.append(.toggle(blockId, Int32(rowIndex), row.title, row.value))
++                }
++                if !footer.isEmpty {
++                    entries.append(.footer(blockId, footer))
++                }
++            case let .slider(row):
++                let percent = Int32((nullgramStoredOpacity(row.key) * 100.0).rounded())
++                entries.append(.sliderHeader(blockId, "\(row.title): \(percent)%"))
++                entries.append(.slider(blockId, percent))
++                entries.append(.footer(blockId, row.footer))
++            case let .action(actionTitle, destructive, _):
++                entries.append(.action(blockId, actionTitle, destructive))
++            }
 +        }
-+        entries.append(.historyFooter)
-+        let currentPercent = Int32((nullgramDeletedOpacity() * 100.0).rounded())
-+        entries.append(.opacityHeader(currentPercent))
-+        entries.append(.opacitySlider(currentPercent))
-+        entries.append(.opacityFooter)
-+        entries.append(.clear)
-+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Deleted & Edited"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
-+        return (controllerState, (listState, arguments))
++        return (controllerState, (listState, boxedArguments))
 +    }
 +
-+    let controller = ItemListController(context: context, state: signal)
++    return ItemListController(context: context, state: signal)
++}
++
++// MARK: - Deleted & Edited
++
++private func nullgramMessagesController(context: AccountContext) -> ViewController {
++    var presentControllerImpl: ((ViewController) -> Void)?
++    let controller = nullgramListController(context: context, title: "Deleted & Edited", blocks: { _ in
++        return [
++            .switches(header: "HISTORY", rows: [
++                NullgramSwitchRow("Keep Deleted Messages", feature: .keepDeletedMessages),
++                NullgramSwitchRow("Keep Edit History", feature: .keepEditHistory),
++                NullgramSwitchRow("Show Original Under Edited", feature: .showEditsUnderText),
++                NullgramSwitchRow("Hide Sponsored Messages", feature: .hideSponsoredMessages)
++            ], footer: "Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see every earlier version. Show Original Under Edited puts the text from before the last edit under the message, crossed out. Works for messages received while Mintgram is installed."),
++            .slider(NullgramSliderRow(title: "DELETED MESSAGE OPACITY", key: nullgramDeletedOpacityKey, minimumPercent: 10, footer: "How visible deleted messages are, from 10% (barely visible) to 100% (normal).")),
++            .slider(NullgramSliderRow(title: "EDITED MESSAGE OPACITY", key: nullgramEditedOpacityKey, minimumPercent: 10, footer: "How visible edited messages are, from 10% to 100% (normal).")),
++            .action(title: "Clear Saved Deleted & Edit History", destructive: true, action: {
++                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++                presentControllerImpl?(textAlertController(context: context, title: "Clear Saved History?", text: "Kept deleted messages stay in your chats but lose the trash can mark, and earlier versions of edited messages are forgotten. This can't be undone.", actions: [
++                    TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
++                    TextAlertAction(type: .destructiveAction, title: "Clear", action: {
++                        NullgramMessageStore.shared.clearAll()
++                    })
++                ]))
++            })
++        ]
++    })
 +    presentControllerImpl = { [weak controller] c in
 +        controller?.present(c, in: .window(.root))
 +    }
 +    return controller
++}
++
++// MARK: - Appearance
++
++private func nullgramAppearanceController(context: AccountContext) -> ViewController {
++    return nullgramListController(context: context, title: "Appearance", blocks: { _ in
++        return [
++            .switches(header: "INTERFACE", rows: [
++                NullgramSwitchRow("OLED Theme", key: nullgramOledKey, defaultValue: true),
++                NullgramSwitchRow("Square Avatars", key: nullgramSquareAvatarsKey, defaultValue: false)
++            ], footer: "OLED Theme makes grey panels and list rows nearly black, which saves battery on OLED screens. Square Avatars shows avatars as rounded squares instead of circles. Both apply after you close and reopen Mintgram."),
++            .slider(NullgramSliderRow(title: "MESSAGE BUBBLE OPACITY", key: nullgramBubbleOpacityKey, minimumPercent: 0, footer: "Lower it to let the chat background show through message bubbles. 0% leaves only the text. Applies to messages as they are redrawn.")),
++            .switches(header: "PERFORMANCE", rows: [
++                NullgramSwitchRow("Show RAM & CPU Usage", key: NullgramPerformanceOverlay.enabledKey, defaultValue: false, didChange: { _ in
++                    NullgramPerformanceOverlay.shared.updateVisibility()
++                })
++            ], footer: "Shows how much memory Mintgram uses, its CPU load (100% is one full core) and frames per second in the top-left corner.")
++        ]
++    })
 +}
 +
 +// MARK: - Filters (blocked users, filtered words)
@@ -31151,10 +31519,10 @@ index c7dd71d3..883305d3 100644
                      let window = strongSelf.window
 diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
 new file mode 100644
-index 00000000..439c114d
+index 00000000..29a27b4f
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,248 @@
 +import Foundation
 +import Postbox
 +
@@ -31181,6 +31549,7 @@ index 00000000..439c114d
 +    case forwardWithoutAuthor = "nullgram.forwardWithoutAuthor"
 +    case hideBlockedUserMessages = "nullgram.hideBlockedUserMessages"
 +    case keywordFilter = "nullgram.keywordFilter"
++    case showEditsUnderText = "nullgram.showEditsUnderText"
 +
 +    public var defaultValue: Bool {
 +        switch self {
@@ -31188,7 +31557,7 @@ index 00000000..439c114d
 +            return false
 +        case .revealSpoilers, .warnBeforeCall, .sendWithReturn, .noVoiceAutoplay, .hideChatListStories:
 +            return false
-+        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages:
++        case .noGreetingSticker, .noDeletionEffect, .noPullToNextChat, .forwardWithoutAuthor, .hideBlockedUserMessages, .showEditsUnderText:
 +            return false
 +        case .keywordFilter:
 +            return true
@@ -31589,6 +31958,182 @@ index cfaf228f..56f372eb 100644
              return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
              |> `catch` { _ -> Signal<Api.Bool, NoError> in
                  return .single(.boolFalse)
+diff --git a/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift b/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift
+index 361c8404..62e7ce6b 100644
+--- a/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift
++++ b/submodules/TelegramPresentationData/Sources/DefaultDarkPresentationTheme.swift
+@@ -334,6 +334,25 @@ public let defaultDarkWallpaperGradientColors: [UIColor] = [
+     UIColor(rgb: 0xf38b58)
+ ]
+ 
++// Mintgram: "OLED theme" makes the grey panels and list rows of the night theme near-black.
++// Read when the theme is built, so it applies after restarting the app.
++private let nullgramOledKey = "nullgram.appearance.oled"
++
++private func nullgramOledEnabled() -> Bool {
++    if UserDefaults.standard.object(forKey: nullgramOledKey) == nil {
++        return true
++    }
++    return UserDefaults.standard.bool(forKey: nullgramOledKey)
++}
++
++private func nullgramDarkSurface(alpha: CGFloat = 1.0) -> UIColor {
++    return UIColor(rgb: nullgramOledEnabled() ? 0x0e0e0e : 0x1c1c1d, alpha: alpha)
++}
++
++private func nullgramDarkRaisedSurface() -> UIColor {
++    return UIColor(rgb: nullgramOledEnabled() ? 0x1a1a1b : 0x272728)
++}
++
+ public func makeDefaultDarkPresentationTheme(extendingThemeReference: PresentationThemeReference? = nil, preview: Bool) -> PresentationTheme {
+     let rootNavigationBar = PresentationThemeRootNavigationBar(
+         buttonColor: UIColor(rgb: 0xffffff),
+@@ -346,7 +365,7 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         opaqueBackgroundColor: UIColor(rgb: 0x1d1d1d).mixedWith(UIColor(rgb: 0x000000), alpha: 0.1),
+         separatorColor: UIColor(rgb: 0x545458, alpha: 0.55),
+         badgeBackgroundColor:  UIColor(rgb: 0xffffff),
+-        badgeStrokeColor: UIColor(rgb: 0x1c1c1d),
++        badgeStrokeColor: nullgramDarkSurface(),
+         badgeTextColor:  UIColor(rgb: 0x000000),
+         segmentedBackgroundColor: UIColor(rgb: 0x3a3b3d),
+         segmentedForegroundColor: UIColor(rgb: 0x6f7075),
+@@ -364,12 +383,12 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         textColor: UIColor(rgb: 0x828282),
+         selectedTextColor: UIColor(rgb: 0xffffff),
+         badgeBackgroundColor:  UIColor(rgb: 0xffffff),
+-        badgeStrokeColor: UIColor(rgb: 0x1c1c1d),
++        badgeStrokeColor: nullgramDarkSurface(),
+         badgeTextColor:  UIColor(rgb: 0x000000)
+     )
+ 
+     let navigationSearchBar = PresentationThemeNavigationSearchBar(
+-        backgroundColor: UIColor(rgb: 0x1c1c1d),
++        backgroundColor: nullgramDarkSurface(),
+         accentColor: UIColor(rgb: 0xffffff),
+         inputFillColor: UIColor(rgb: 0x0f0f0f),
+         inputTextColor: UIColor(rgb: 0xffffff),
+@@ -390,7 +409,7 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+ 
+     let passcode = PresentationThemePasscode(
+         backgroundColors: PresentationThemeGradientColors(topColor: UIColor(rgb: 0x000000), bottomColor: UIColor(rgb: 0x000000)),
+-        buttonColor: UIColor(rgb: 0x1c1c1d)
++        buttonColor: nullgramDarkSurface()
+     )
+ 
+     let rootController = PresentationThemeRootController(
+@@ -411,9 +430,9 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+ 
+     let list = PresentationThemeList(
+         blocksBackgroundColor: UIColor(rgb: 0x000000),
+-        modalBlocksBackgroundColor: UIColor(rgb: 0x1c1c1d),
++        modalBlocksBackgroundColor: nullgramDarkSurface(),
+         plainBackgroundColor: UIColor(rgb: 0x000000),
+-        modalPlainBackgroundColor: UIColor(rgb: 0x1c1c1d),
++        modalPlainBackgroundColor: nullgramDarkSurface(),
+         itemPrimaryTextColor: UIColor(rgb: 0xffffff),
+         itemSecondaryTextColor: UIColor(rgb: 0x98989e),
+         itemDisabledTextColor: UIColor(rgb: 0x8f8f8f),
+@@ -421,7 +440,7 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         itemHighlightedColor: UIColor(rgb: 0x28b772),
+         itemDestructiveColor: UIColor(rgb: 0xeb5545),
+         itemPlaceholderTextColor: UIColor(rgb: 0x4d4d4d),
+-        itemBlocksBackgroundColor: UIColor(rgb: 0x1c1c1d),
++        itemBlocksBackgroundColor: nullgramDarkSurface(),
+         itemModalBlocksBackgroundColor: UIColor(rgb: 0x2c2c2e),
+         itemHighlightedBackgroundColor: UIColor(rgb: 0x313135),
+         itemBlocksSeparatorColor: UIColor(rgb: 0x545458, alpha: 0.55),
+@@ -449,20 +468,20 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         ),
+         controlSecondaryColor: UIColor(rgb: 0xffffff, alpha: 0.5),
+         freeInputField: PresentationInputFieldTheme(
+-            backgroundColor: UIColor(rgb: 0x272728),
+-            strokeColor: UIColor(rgb: 0x272728),
++            backgroundColor: nullgramDarkRaisedSurface(),
++            strokeColor: nullgramDarkRaisedSurface(),
+             placeholderColor: UIColor(rgb: 0x98989e),
+             primaryColor: UIColor(rgb: 0xffffff),
+             controlColor: UIColor(rgb: 0x98989e)
+         ),
+         freePlainInputField: PresentationInputFieldTheme(
+-            backgroundColor: UIColor(rgb: 0x272728),
+-            strokeColor: UIColor(rgb: 0x272728),
++            backgroundColor: nullgramDarkRaisedSurface(),
++            strokeColor: nullgramDarkRaisedSurface(),
+             placeholderColor: UIColor(rgb: 0x98989e),
+             primaryColor: UIColor(rgb: 0xffffff),
+             controlColor: UIColor(rgb: 0x98989e)
+         ),
+-        mediaPlaceholderColor: UIColor(rgb: 0xffffff).mixedWith(UIColor(rgb: 0x1c1c1d), alpha: 0.9),
++        mediaPlaceholderColor: UIColor(rgb: 0xffffff).mixedWith(nullgramDarkSurface(), alpha: 0.9),
+         scrollIndicatorColor: UIColor(rgb: 0xffffff, alpha: 0.5),
+         pageIndicatorInactiveColor: UIColor(white: 1.0, alpha: 0.3),
+         inputClearButtonColor: UIColor(rgb: 0x8b9197),
+@@ -480,7 +499,7 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         backgroundColor: UIColor(rgb: 0x000000),
+         itemSeparatorColor: UIColor(rgb: 0x545458, alpha: 0.55),
+         itemBackgroundColor: UIColor(rgb: 0x000000),
+-        pinnedItemBackgroundColor: UIColor(rgb: 0x1c1c1d),
++        pinnedItemBackgroundColor: nullgramDarkSurface(),
+         itemHighlightedBackgroundColor: UIColor(rgb: 0x121212),
+         pinnedItemHighlightedBackgroundColor: UIColor(rgb: 0x2b2b2c),
+         itemSelectedBackgroundColor: UIColor(rgb: 0x191919),
+@@ -502,9 +521,9 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         unreadBadgeInactiveTextColor:UIColor(rgb: 0x000000),
+         reactionBadgeActiveBackgroundColor: UIColor(rgb: 0xFF2D55),
+         pinnedBadgeColor: UIColor(rgb: 0x767677),
+-        pinnedSearchBarColor: UIColor(rgb: 0x272728),
+-        regularSearchBarColor: UIColor(rgb: 0x272728),
+-        sectionHeaderFillColor: UIColor(rgb: 0x1c1c1d),
++        pinnedSearchBarColor: nullgramDarkRaisedSurface(),
++        regularSearchBarColor: nullgramDarkRaisedSurface(),
++        sectionHeaderFillColor: nullgramDarkSurface(),
+         sectionHeaderTextColor: UIColor(rgb: 0xffffff),
+         verifiedIconFillColor: UIColor(rgb: 0xffffff),
+         verifiedIconForegroundColor:  UIColor(rgb: 0x000000),
+@@ -697,7 +716,7 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+         panelContentOpaqueSearchOverlayHighlightColor: UIColor(rgb: 0x808080).withMultipliedAlpha(0.25),
+         stickersBackgroundColor: UIColor(rgb: 0x000000),
+         stickersSectionTextColor: UIColor(rgb: 0x7b7b7b),
+-        stickersSearchBackgroundColor: UIColor(rgb: 0x1c1c1d),
++        stickersSearchBackgroundColor: nullgramDarkSurface(),
+         stickersSearchPlaceholderColor: UIColor(rgb: 0x8d8e93),
+         stickersSearchPrimaryColor: UIColor(rgb: 0xffffff),
+         stickersSearchControlColor: UIColor(rgb: 0x8d8e93),
+@@ -717,7 +736,7 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+     )
+ 
+     let historyNavigation = PresentationThemeChatHistoryNavigation(
+-        fillColor: UIColor(rgb: 0x1c1c1d),
++        fillColor: nullgramDarkSurface(),
+         strokeColor: UIColor(rgb: 0x545458, alpha: 0.55),
+         foregroundColor: UIColor(rgb: 0xffffff),
+         badgeBackgroundColor: UIColor(rgb: 0xffffff),
+@@ -741,8 +760,8 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+     let actionSheet = PresentationThemeActionSheet(
+         dimColor: UIColor(white: 0.0, alpha: 0.5),
+         backgroundType: .dark,
+-        opaqueItemBackgroundColor: UIColor(rgb: 0x1c1c1d),
+-        itemBackgroundColor: UIColor(rgb: 0x1c1c1d, alpha: 0.8),
++        opaqueItemBackgroundColor: nullgramDarkSurface(),
++        itemBackgroundColor: nullgramDarkSurface(alpha: 0.8),
+         opaqueItemHighlightedBackgroundColor: UIColor(white: 0.0, alpha: 1.0),
+         itemHighlightedBackgroundColor: UIColor(rgb: 0x000000, alpha: 0.5),
+         opaqueItemSeparatorColor: UIColor(rgb: 0x545458, alpha: 0.55),
+@@ -779,12 +798,12 @@ public func makeDefaultDarkPresentationTheme(extendingThemeReference: Presentati
+     )
+ 
+     let inAppNotification = PresentationThemeInAppNotification(
+-        fillColor: UIColor(rgb: 0x1c1c1d),
++        fillColor: nullgramDarkSurface(),
+         primaryTextColor: UIColor(rgb: 0xffffff),
+         expandedNotification: PresentationThemeExpandedNotification(
+             backgroundType: .dark,
+             navigationBar: PresentationThemeExpandedNotificationNavigationBar(
+-                backgroundColor: UIColor(rgb: 0x1c1c1d),
++                backgroundColor: nullgramDarkSurface(),
+                 primaryTextColor: UIColor(rgb: 0xffffff),
+                 controlColor: UIColor(rgb: 0xffffff),
+                 separatorColor: UIColor(rgb: 0x000000)
 diff --git a/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift b/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
 index 0a6f696f..5a36f2e9 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatEmptyNode/Sources/ChatEmptyNode.swift
@@ -31603,6 +32148,28 @@ index 0a6f696f..5a36f2e9 100644
                              contentType = .regular
                          } else {
                              contentType = .greeting
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
+index 41f6bf61..7882b0d0 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode/Sources/ChatMessageBubbleItemNode.swift
+@@ -3375,6 +3375,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
+         strongSelf.backgroundWallpaperNode.setType(type: backgroundType, theme: item.presentationData.theme, essentialGraphics: graphics, maskMode: strongSelf.backgroundMaskMode, backgroundNode: presentationContext.backgroundNode)
+         strongSelf.shadowNode.setType(type: backgroundType, hasWallpaper: hasWallpaper, graphics: graphics)
+         
++        // Mintgram: message bubble opacity (Appearance → Message Bubbles)
++        let nullgramBubbleAlpha: CGFloat
++        if let storedOpacity = UserDefaults.standard.object(forKey: "nullgram.style.bubbleOpacity") as? Double {
++            nullgramBubbleAlpha = CGFloat(max(0.0, min(1.0, storedOpacity)))
++        } else {
++            nullgramBubbleAlpha = 1.0
++        }
++        strongSelf.backgroundNode.alpha = nullgramBubbleAlpha
++        strongSelf.backgroundWallpaperNode.alpha = nullgramBubbleAlpha
++        strongSelf.shadowNode.alpha = nullgramBubbleAlpha
++        
+         strongSelf.backgroundType = backgroundType
+         
+         strongSelf.backgroundNode.backgroundFrame = backgroundFrame
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
 index 5e9f63f0..f990a091 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/ChatMessageDateAndStatusNode.swift
@@ -31638,10 +32205,10 @@ index a7518063..ac73e139 100644
          switch adAttribute.messageType {
          case .sponsored:
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
-index 346ac782..3ef05cef 100644
+index 346ac782..cb4ed6b4 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageItemView/Sources/ChatMessageItemView.swift
-@@ -683,12 +683,28 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
+@@ -683,12 +683,32 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
          
          self.item = nil
          self.frame = CGRect()
@@ -31659,6 +32226,10 @@ index 346ac782..3ef05cef 100644
 +            let opacity = UserDefaults.standard.object(forKey: "nullgram.style.deletedOpacity") as? Double ?? 1.0
 +            self.alpha = CGFloat(max(0.1, min(1.0, opacity)))
 +            self.nullgramAppliedDeletedOpacity = true
++        } else if !NullgramMessageStore.shared.editVersions(item.message.id).isEmpty, let editedOpacity = UserDefaults.standard.object(forKey: "nullgram.style.editedOpacity") as? Double, editedOpacity < 1.0 {
++            // Mintgram: edited messages use their own transparency (Deleted & Edited screen)
++            self.alpha = CGFloat(max(0.1, min(1.0, editedOpacity)))
++            self.nullgramAppliedDeletedOpacity = true
 +        } else if self.nullgramAppliedDeletedOpacity {
 +            self.alpha = 1.0
 +            self.nullgramAppliedDeletedOpacity = false
@@ -31671,7 +32242,7 @@ index 346ac782..3ef05cef 100644
          self.accessibilityData = accessibilityData
      }
 diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
-index 1e0dd952..8d9af502 100644
+index 1e0dd952..e8fad380 100644
 --- a/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 +++ b/submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode/Sources/ChatMessageTextBubbleContentNode.swift
 @@ -205,7 +205,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
@@ -31687,6 +32258,28 @@ index 1e0dd952..8d9af502 100644
          
          return { item, layoutConstants, _, _, _, _ in
              let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: false, headerSpacing: 0.0, hidesBackground: .never, forceFullCorners: false, forceAlignment: .none)
+@@ -561,6 +565,21 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
+                     }
+                     attributedText = updatedString
+                 }
++                
++                // Mintgram: show the text before the last edit under an edited message, crossed out
++                if NullgramFeature.showEditsUnderText.isEnabled && !item.presentationData.isPreview {
++                    if let previousText = NullgramMessageStore.shared.editVersions(item.message.id).last?.text, !previousText.isEmpty, previousText != rawText {
++                        let updatedString = NSMutableAttributedString(attributedString: attributedText)
++                        let editFont = Font.regular(floor(textFont.pointSize * 0.85))
++                        updatedString.append(NSAttributedString(string: "\n\u{270E} ", font: editFont, textColor: messageTheme.secondaryTextColor))
++                        updatedString.append(NSAttributedString(string: previousText, attributes: [
++                            NSAttributedString.Key.font: editFont,
++                            NSAttributedString.Key.foregroundColor: messageTheme.secondaryTextColor,
++                            NSAttributedString.Key.strikethroughStyle: NSUnderlineStyle.single.rawValue as NSNumber
++                        ]))
++                        attributedText = updatedString
++                    }
++                }
+                                 
+                 var customTruncationToken: ((UIFont, Bool) -> NSAttributedString?)?
+                 var maximumNumberOfLines: Int = 0
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/NullgramInfoDisplay.swift
 new file mode 100644
 index 00000000..82662d22
@@ -32249,7 +32842,7 @@ index f0e93796..57039f5c 100644
              return
          }
 diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
-index 6aa23853..348220e6 100644
+index 6aa23853..b9d57b11 100644
 --- a/submodules/TelegramUI/Sources/AppDelegate.swift
 +++ b/submodules/TelegramUI/Sources/AppDelegate.swift
 @@ -572,7 +572,17 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
@@ -32309,6 +32902,16 @@ index 6aa23853..348220e6 100644
          |> map { initialPresentationDataAndSettings -> (AccountManager, InitialPresentationDataAndSettings) in
              return (accountManager, initialPresentationDataAndSettings)
          }
+@@ -1967,6 +1999,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+     }
+ 
+     func applicationDidBecomeActive(_ application: UIApplication) {
++        // Mintgram: RAM / CPU / FPS counter (Mintgram → Appearance)
++        NullgramPerformanceOverlay.shared.updateVisibility()
++        
+         self.isInForegroundValue = true
+         self.isInForegroundPromise.set(true)
+         self.isActiveValue = true
 diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
 index 068d189a..7fe0a65c 100644
 --- a/submodules/TelegramUI/Sources/ChatController.swift
