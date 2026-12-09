@@ -30348,7 +30348,7 @@ new file mode 100644
 index 00000000..2557a7f3
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
-@@ -0,0 +1,1395 @@
+@@ -0,0 +1,1396 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -31511,9 +31511,10 @@ index 00000000..2557a7f3
 +            .switches(header: "HISTORY", rows: [
 +                NullgramSwitchRow("Keep Deleted Messages", feature: .keepDeletedMessages),
 +                NullgramSwitchRow("Keep Edit History", feature: .keepEditHistory),
++                NullgramSwitchRow("Keep Self-Destructing Photos & Videos", feature: .keepSelfDestructMedia),
 +                NullgramSwitchRow("Show Original Under Edited", feature: .showEditsUnderText),
 +                NullgramSwitchRow("Hide Sponsored Messages", feature: .hideSponsoredMessages)
-+            ], footer: "Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see every earlier version. Show Original Under Edited puts the text from before the last edit under the message, crossed out. Works for messages received while Mintgram is installed."),
++            ], footer: "Messages other people delete stay in the chat with a \u{1F5D1}\u{FE0E} trash can next to the time. Edited messages show a \u{270E} pencil; long-press one and tap Edit History to see every earlier version. Show Original Under Edited puts the text from before the last edit under the message, crossed out. Self-Destructing Photos & Videos sent to you (timer or view-once) stay in the chat: they never expire, open as many times as you like and can be saved. Works for messages received while Mintgram is installed."),
 +            .slider(NullgramSliderRow(title: "DELETED MESSAGE OPACITY", key: nullgramDeletedOpacityKey, minimumPercent: 10, footer: "How visible deleted messages are, from 10% (barely visible) to 100% (normal).")),
 +            .slider(NullgramSliderRow(title: "ORIGINAL TEXT OPACITY", key: nullgramEditedOpacityKey, minimumPercent: 10, defaultValue: 0.5, footer: "How see-through the original text under an edited message is. The current text always stays fully visible.")),
 +            .action(title: "Clear Saved Deleted & Edit History", destructive: true, action: {
@@ -31764,7 +31765,7 @@ new file mode 100644
 index 00000000..ecfd54e9
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,284 @@
 +import Foundation
 +import Postbox
 +
@@ -31783,6 +31784,7 @@ index 00000000..ecfd54e9
 +    case hideSponsoredMessages = "nullgram.hideSponsoredMessages"
 +    case keepDeletedMessages = "nullgram.keepDeletedMessages"
 +    case keepEditHistory = "nullgram.keepEditHistory"
++    case keepSelfDestructMedia = "nullgram.keepSelfDestructMedia"
 +    case hideCallRating = "nullgram.hideCallRating"
 +    case hideChatListStories = "nullgram.hideChatListStories"
 +    case noGreetingSticker = "nullgram.noGreetingSticker"
@@ -31804,7 +31806,7 @@ index 00000000..ecfd54e9
 +            return false
 +        case .keywordFilter, .showEditsUnderText:
 +            return true
-+        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .hideCallRating:
++        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .keepSelfDestructMedia, .hideCallRating:
 +            return true
 +        }
 +    }
@@ -31820,6 +31822,24 @@ index 00000000..ecfd54e9
 +    public func setEnabled(_ value: Bool) {
 +        UserDefaults.standard.set(value, forKey: self.rawValue)
 +    }
++}
++
++/// True when an incoming photo or video should keep its self-destruct timer off.
++/// Without a timer the message is an ordinary photo/video: it never expires, can be opened any
++/// number of times and can be saved to the gallery. Voice messages are left alone.
++public func nullgramKeepsSelfDestructMedia(_ media: [Media]) -> Bool {
++    if !NullgramFeature.keepSelfDestructMedia.isEnabled {
++        return false
++    }
++    for item in media {
++        if item is TelegramMediaImage {
++            return true
++        }
++        if let file = item as? TelegramMediaFile, file.isVideo || file.isInstantVideo {
++            return true
++        }
++    }
++    return false
 +}
 +
 +/// One earlier version of an edited message.
@@ -33513,3 +33533,66 @@ index e62f227e..dc6b5027 100644
      }
      
      public init(theme: PresentationThemeReference, themePreferredBaseTheme: [Int64: TelegramBaseTheme], themeSpecificAccentColors: [Int64: PresentationThemeAccentColor], themeSpecificChatWallpapers: [Int64: TelegramWallpaper], useSystemFont: Bool, fontSize: PresentationFontSize, listsFontSize: PresentationFontSize, chatBubbleSettings: PresentationChatBubbleSettings, automaticThemeSwitchSetting: AutomaticThemeSwitchSetting, largeEmoji: Bool, reduceMotion: Bool) {
+diff --git a/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift b/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
+index 27ee6e6..efc25d1 100644
+--- a/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
++++ b/submodules/TelegramCore/Sources/ApiUtils/StoreMessage_Telegram.swift
+@@ -821,8 +821,12 @@ extension StoreMessage {
+                         medias.append(mediaValue)
+                     
+                         if let expirationTimer = expirationTimer, expirationTimer > 0 {
+-                            attributes.append(AutoclearTimeoutMessageAttribute(timeout: expirationTimer, countdownBeginTime: nil))
+-                            consumableContent = (true, false)
++                            // Nullgram: keep self-destructing photos and videos from other people (no timer, never expire)
++                            let isIncomingMessage = (flags & (1 << 1)) == 0
++                            if !(isIncomingMessage && nullgramKeepsSelfDestructMedia([mediaValue])) {
++                                attributes.append(AutoclearTimeoutMessageAttribute(timeout: expirationTimer, countdownBeginTime: nil))
++                                consumableContent = (true, false)
++                            }
+                         }
+                         
+                         if let nonPremium = nonPremium, nonPremium {
+diff --git a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+index 5d955da..a4bef7d 100644
+--- a/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ProcessSecretChatIncomingDecryptedOperations.swift
+@@ -876,7 +876,8 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            // Nullgram: keep self-destructing photos and videos (no timer, never expire)
++            if ttl > 0 && !nullgramKeepsSelfDestructMedia(parsedMedia) {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+@@ -1095,7 +1096,8 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            // Nullgram: keep self-destructing photos and videos (no timer, never expire)
++            if ttl > 0 && !nullgramKeepsSelfDestructMedia(parsedMedia) {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+@@ -1374,7 +1376,8 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            // Nullgram: keep self-destructing photos and videos (no timer, never expire)
++            if ttl > 0 && !nullgramKeepsSelfDestructMedia(parsedMedia) {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
+@@ -1575,7 +1578,8 @@ private func parseMessage(peerId: PeerId, authorId: PeerId, tagLocalIndex: Int32
+                 }
+             }
+             
+-            if ttl > 0 {
++            // Nullgram: keep self-destructing photos and videos (no timer, never expire)
++            if ttl > 0 && !nullgramKeepsSelfDestructMedia(parsedMedia) {
+                 attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
+             }
+             
