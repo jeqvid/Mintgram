@@ -23,7 +23,8 @@ A Telegram client for iPhone, based on the official **Telegram for iOS 11.10** s
 - Chats: reveal spoilers, warn before a call, send with Return, no voice autoplay
 - Ghost mode also hides recording / sending files statuses and story views
 - Messages: keep messages others delete (labelled "deleted"), keep edit history (long-press → Edit History), hide sponsored messages
-- Self-destructing photos and videos (timer or view-once, normal and secret chats) are kept: no timer, never expire, open as many times as you like, can be saved. Switch in Settings → Nullgram → Deleted & Edited.
+- Self-destructing photos, videos, video messages and voice messages (timer or view-once, normal and secret chats) are kept: no timer, never expire, open as many times as you like, can be saved. Switch in Settings → Nullgram → Deleted & Edited.
+- Restriction bypass (same screen): copy/forward/save in protected chats (forwards are sent as a copy, optionally crediting the author), screenshots and screen recording of protected content (secret chats do not report screenshots), and channels/bots/messages marked "unavailable on your device".
 
 Everything else is stock Telegram 11.10. All changes are in `nullgram.patch`.
 
