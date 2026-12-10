@@ -33596,3 +33596,16 @@ index 5d955da..a4bef7d 100644
                  attributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttl, countdownBeginTime: nil))
              }
              
+diff --git a/submodules/AuthorizationUtils/Sources/AuthorizationOptionText.swift b/submodules/AuthorizationUtils/Sources/AuthorizationOptionText.swift
+index cc8c61d..42b61e5 100644
+--- a/submodules/AuthorizationUtils/Sources/AuthorizationOptionText.swift
++++ b/submodules/AuthorizationUtils/Sources/AuthorizationOptionText.swift
+@@ -16,7 +16,7 @@ public func authorizationCurrentOptionText(_ type: SentAuthorizationCodeType, ph
+     case .sms:
+         return parseMarkdownIntoAttributedString(strings.Login_EnterCodeSMSText(phoneNumber).string, attributes: attributes, textAlignment: .center)
+     case .otherSession:
+-        return parseMarkdownIntoAttributedString(strings.Login_EnterCodeTelegramText(phoneNumber).string, attributes: attributes, textAlignment: .center)
++        return parseMarkdownIntoAttributedString(strings.Login_EnterCodeTelegramText(phoneNumber).string.replacingOccurrences(of: "Telegram app", with: "Mintgram app"), attributes: attributes, textAlignment: .center)
+     case .missedCall:
+         let body = MarkdownAttributeSet(font: Font.regular(fontSize), textColor: primaryColor)
+         let bold = MarkdownAttributeSet(font: Font.semibold(fontSize), textColor: primaryColor)
