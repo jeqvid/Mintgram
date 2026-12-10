@@ -34059,3 +34059,251 @@ index e1e78f9..55b9596 100644
      static UITextField *textField = nil;
      static UIView *secureView = nil;
      static dispatch_once_t onceToken;
+diff --git a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
+index 2cfb77c..1338c6c 100644
+--- a/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
++++ b/submodules/SettingsUI/Sources/Nullgram/NullgramSettingsController.swift
+@@ -1170,6 +1170,28 @@ private func nullgramMessagesController(context: AccountContext) -> ViewControll
+                 NullgramSwitchRow("Bypass Screenshot Protection", feature: .bypassScreenshotProtection),
+                 NullgramSwitchRow("Bypass Content Restrictions", feature: .bypassContentRestrictions)
+             ], footer: "Copy protection: forward, copy and save in protected chats; forwards are sent as a copy. Credit the Author: the first line of a copy links to the author. Screenshot protection: screenshots and screen recording in protected chats; in secret chats the other side is not told about a screenshot. Content restrictions: bots, channels and messages marked \"unavailable on your device\" open as usual."),
++            .switches(header: "NAME HISTORY", rows: [
++                NullgramSwitchRow("Record Name Changes", feature: .recordNameHistory)
++            ], footer: "Mintgram writes down username and name changes it sees, on this phone only. It cannot know anything from before it first saw a person, and it never asks a server or a bot. Look up a username or ID below."),
++            .action(title: "Look Up Name History", destructive: false, action: {
++                let alert = UIAlertController(title: "Name History", message: "Enter a username or an ID.", preferredStyle: .alert)
++                alert.addTextField(configurationHandler: { field in
++                    field.placeholder = "@username or ID"
++                    field.autocapitalizationType = .none
++                    field.autocorrectionType = .no
++                })
++                alert.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: nil))
++                alert.addAction(UIAlertAction(title: "Look Up", style: .default, handler: { [weak alert] _ in
++                    let text = NullgramNameHistory.shared.report(query: alert?.textFields?.first?.text ?? "")
++                    let result = UIAlertController(title: "Name History", message: text, preferredStyle: .alert)
++                    result.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
++                    context.sharedContext.mainWindow?.presentNative(result)
++                }))
++                context.sharedContext.mainWindow?.presentNative(alert)
++            }),
++            .action(title: "Clear Name History", destructive: true, action: {
++                NullgramNameHistory.shared.clearAll()
++            }),
+             .slider(NullgramSliderRow(title: "DELETED MESSAGE OPACITY", key: nullgramDeletedOpacityKey, minimumPercent: 10, footer: "How visible deleted messages are, from 10% (barely visible) to 100% (normal).")),
+             .slider(NullgramSliderRow(title: "ORIGINAL TEXT OPACITY", key: nullgramEditedOpacityKey, minimumPercent: 10, defaultValue: 0.5, footer: "How see-through the original text under an edited message is. The current text always stays fully visible.")),
+             .action(title: "Clear Saved Deleted & Edit History", destructive: true, action: {
+diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
+index 98a140a..2605c39 100644
+--- a/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
++++ b/submodules/TelegramCore/Sources/Nullgram/NullgramFeatures.swift
+@@ -18,6 +18,7 @@ public enum NullgramFeature: String, CaseIterable {
+     case keepEditHistory = "nullgram.keepEditHistory"
+     case keepSelfDestructMedia = "nullgram.keepSelfDestructMedia"
+     case bypassCopyProtection = "nullgram.bypassCopyProtection"
++    case recordNameHistory = "nullgram.recordNameHistory"
+     case creditAuthorInCopies = "nullgram.creditAuthorInCopies"
+     case bypassScreenshotProtection = "nullgram.bypassScreenshotProtection"
+     case bypassContentRestrictions = "nullgram.bypassContentRestrictions"
+@@ -42,7 +43,7 @@ public enum NullgramFeature: String, CaseIterable {
+             return false
+         case .keywordFilter, .showEditsUnderText:
+             return true
+-        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .keepSelfDestructMedia, .bypassCopyProtection, .bypassScreenshotProtection, .bypassContentRestrictions, .hideCallRating:
++        case .hideSponsoredMessages, .keepDeletedMessages, .keepEditHistory, .keepSelfDestructMedia, .bypassCopyProtection, .recordNameHistory, .bypassScreenshotProtection, .bypassContentRestrictions, .hideCallRating:
+             return true
+         }
+     }
+diff --git a/submodules/TelegramCore/Sources/Nullgram/NullgramNameHistory.swift b/submodules/TelegramCore/Sources/Nullgram/NullgramNameHistory.swift
+new file mode 100644
+index 0000000..340efe6
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Nullgram/NullgramNameHistory.swift
+@@ -0,0 +1,173 @@
++import Foundation
++import Postbox
++
++/// Local name history: every time this phone sees a user's username or name change, the change is
++/// written down on this phone (nothing is sent anywhere and nothing is looked up from a server).
++/// It only knows what this device has seen, so a person's history starts the first time their
++/// profile reached the app.
++public final class NullgramNameHistory {
++    public struct Entry: Codable, Equatable {
++        public var date: Int32
++        public var usernames: [String]
++        public var name: String
++    }
++
++    public static let shared = NullgramNameHistory()
++
++    private let lock = NSLock()
++    private var entries: [Int64: [Entry]] = [:]
++    private var loaded = false
++    private var saveScheduled = false
++    private let queue = DispatchQueue(label: "nullgram.nameHistory", qos: .utility)
++    private let maxEntriesPerUser = 100
++
++    private var fileUrl: URL {
++        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
++        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true, attributes: nil)
++        return base.appendingPathComponent("nullgram-name-history.json")
++    }
++
++    private func loadIfNeeded() {
++        if self.loaded {
++            return
++        }
++        self.loaded = true
++        if let data = try? Data(contentsOf: self.fileUrl), let decoded = try? JSONDecoder().decode([String: [Entry]].self, from: data) {
++            for (key, value) in decoded {
++                if let id = Int64(key) {
++                    self.entries[id] = value
++                }
++            }
++        }
++    }
++
++    private func scheduleSave() {
++        if self.saveScheduled {
++            return
++        }
++        self.saveScheduled = true
++        self.queue.asyncAfter(deadline: .now() + 5.0) { [weak self] in
++            guard let self = self else {
++                return
++            }
++            self.lock.lock()
++            self.saveScheduled = false
++            var raw: [String: [Entry]] = [:]
++            for (id, value) in self.entries {
++                raw[String(id)] = value
++            }
++            self.lock.unlock()
++            if let data = try? JSONEncoder().encode(raw) {
++                try? data.write(to: self.fileUrl, options: [.atomic])
++            }
++        }
++    }
++
++    private static func snapshot(_ user: TelegramUser) -> (usernames: [String], name: String) {
++        var usernames = user.usernames.filter { $0.flags.contains(.isActive) }.map { $0.username }
++        if usernames.isEmpty, let addressName = user.addressName, !addressName.isEmpty {
++            usernames = [addressName]
++        }
++        let name = [user.firstName, user.lastName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
++        return (usernames, name)
++    }
++
++    /// Called whenever a user is stored. Cheap: compares with the last written entry.
++    func observe(_ user: TelegramUser) {
++        if !NullgramFeature.recordNameHistory.isEnabled {
++            return
++        }
++        if user.id.namespace != Namespaces.Peer.CloudUser {
++            return
++        }
++        let current = NullgramNameHistory.snapshot(user)
++        // A stored user without any name is a placeholder (min or deleted account): not a change.
++        if current.name.isEmpty && current.usernames.isEmpty {
++            return
++        }
++        let id = user.id.id._internalGetInt64Value()
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        var list = self.entries[id] ?? []
++        if let last = list.last, last.usernames == current.usernames && last.name == current.name {
++            return
++        }
++        list.append(Entry(date: Int32(clamping: Int(Date().timeIntervalSince1970)), usernames: current.usernames, name: current.name))
++        if list.count > self.maxEntriesPerUser {
++            list.removeFirst(list.count - self.maxEntriesPerUser)
++        }
++        self.entries[id] = list
++        self.scheduleSave()
++    }
++
++    public func clearAll() {
++        self.lock.lock()
++        self.loadIfNeeded()
++        self.entries = [:]
++        self.lock.unlock()
++        try? FileManager.default.removeItem(at: self.fileUrl)
++    }
++
++    /// Plain-text answer for a username (with or without @ or a t.me link) or a numeric ID.
++    public func report(query rawQuery: String) -> String {
++        var query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
++        for prefix in ["https://t.me/", "http://t.me/", "t.me/"] where query.lowercased().hasPrefix(prefix) {
++            query = String(query.dropFirst(prefix.count))
++        }
++        if query.hasPrefix("@") {
++            query.removeFirst()
++        }
++        if query.isEmpty {
++            return "Enter a username or an ID."
++        }
++        self.lock.lock()
++        self.loadIfNeeded()
++        var matches: [(Int64, [Entry])] = []
++        if let id = Int64(query) {
++            if let list = self.entries[id] {
++                matches.append((id, list))
++            }
++        } else {
++            let needle = query.lowercased()
++            for (id, list) in self.entries {
++                if list.contains(where: { entry in entry.usernames.contains(where: { $0.lowercased() == needle }) }) {
++                    matches.append((id, list))
++                }
++            }
++        }
++        self.lock.unlock()
++
++        if matches.isEmpty {
++            return "Nothing recorded for \"\(query)\". Mintgram only knows names and usernames this phone has seen (people in your chats, contacts and groups), starting from the first time it saw them."
++        }
++        let formatter = DateFormatter()
++        formatter.dateStyle = .medium
++        formatter.timeStyle = .none
++        var blocks: [String] = []
++        for (id, list) in matches.sorted(by: { $0.0 < $1.0 }) {
++            var lines: [String] = ["ID \(id)"]
++            if let last = list.last {
++                lines.append("Now: " + NullgramNameHistory.describe(last))
++            }
++            if list.count > 1 {
++                lines.append("")
++                lines.append("Earlier:")
++                for entry in list.dropLast().reversed() {
++                    let date = formatter.string(from: Date(timeIntervalSince1970: TimeInterval(entry.date)))
++                    lines.append("\(date): " + NullgramNameHistory.describe(entry))
++                }
++                lines.append("(dates are when this phone first saw each version)")
++            } else {
++                lines.append("No changes seen yet.")
++            }
++            blocks.append(lines.joined(separator: "\n"))
++        }
++        return blocks.joined(separator: "\n\n")
++    }
++
++    private static func describe(_ entry: Entry) -> String {
++        let usernames = entry.usernames.isEmpty ? "no username" : entry.usernames.map { "@" + $0 }.joined(separator: ", ")
++        return entry.name.isEmpty ? usernames : "\(usernames), \(entry.name)"
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/UpdatePeers.swift b/submodules/TelegramCore/Sources/UpdatePeers.swift
+index 845e444..3e398dc 100644
+--- a/submodules/TelegramCore/Sources/UpdatePeers.swift
++++ b/submodules/TelegramCore/Sources/UpdatePeers.swift
+@@ -197,6 +197,10 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
+         if let previous = previous as? TelegramUser, let updatedUser = updated as? TelegramUser {
+             updated = TelegramUser.merge(lhs: previous, rhs: updatedUser)
+         }
++        // Nullgram: local name history
++        if let user = updated as? TelegramUser {
++            NullgramNameHistory.shared.observe(user)
++        }
+         
+         if let updatedChannel = updated as? TelegramChannel {
+             var wasMember = false
